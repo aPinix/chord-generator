@@ -1,5 +1,9 @@
-import { detectChordName } from '@/lib/chord-data';
-import { nameChordFromNotes } from '@/lib/chord-namer';
+import {
+  findLibraryChord,
+  formatChordName,
+  readShape,
+} from '@/lib/chord-data';
+import { type RatedChord, rateChordFromNotes } from '@/lib/chord-namer';
 import {
   isStandardTuning,
   noteName,
@@ -53,27 +57,36 @@ export function getFretPattern(strings: StringState[]): string[] {
  * Name the chord on the fretboard. On a guitar in standard tuning the chord
  * library is checked first, so its shapes keep their familiar names.
  * `standard` is the instrument's own standard tuning.
+ *
+ * Low open strings nobody would play are left out of the name (see
+ * `readShape`), so a C shape reads "C" with the low E still open.
  */
 export function detectChord(
   strings: StringState[],
   tuning: TuningNotes = STANDARD_TUNING,
   standard: TuningNotes = STANDARD_TUNING
 ): string | null {
-  if (isStandardTuning(tuning, standard)) {
-    // Every string open is a starting point, not a chord worth naming
-    if (strings.every((s) => s.fret === 0)) return null;
+  // Every string open is a starting point, not a chord worth naming
+  if (isStandardTuning(tuning, standard) && strings.every((s) => s.fret === 0))
+    return null;
 
-    // The library is of six-string guitar shapes
-    const fromLibrary = isStandardTuning(tuning)
-      ? detectChordName(strings)
-      : null;
-    if (fromLibrary) return fromLibrary;
+  // The library is of six-string guitar shapes
+  const fromLibrary = isStandardTuning(tuning)
+    ? findLibraryChord(strings)
+    : undefined;
+  if (fromLibrary) return formatChordName(fromLibrary.chord.chordName);
+
+  // Otherwise the notes decide: the simplest chord any reading makes, and
+  // the shape as given when two readings are as good
+  let best: RatedChord | null = null;
+  for (const reading of readShape(strings)) {
+    const sounding = reading
+      .map((s, i) => getSoundingMidi(i, s.fret, tuning))
+      .filter((midi): midi is number => midi !== null);
+    const rated = rateChordFromNotes(sounding);
+    if (rated && (!best || rated.mark < best.mark)) best = rated;
   }
-
-  const sounding = strings
-    .map((s, i) => getSoundingMidi(i, s.fret, tuning))
-    .filter((midi): midi is number => midi !== null);
-  return nameChordFromNotes(sounding);
+  return best?.name ?? null;
 }
 
 /** Split a chord name into its root (with accidental) and the rest. */

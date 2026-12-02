@@ -349,24 +349,31 @@ export function ChordDesigner() {
   // A shape the library knows, played with other fingers (or "any finger"):
   // offer the library's fingering. Library shapes assume standard tuning.
   //
-  // Two cases:
+  // Three cases:
   // - the exact shape is in the library: offer its fingering
+  // - the shape is a library chord over low open strings nobody plays: offer
+  //   the library's shape, which mutes them, unless the chord has a name of
+  //   its own (a C/E picked from the library is no C to tidy up)
   // - the notes make a chord the library knows, played another way, and no
   //   finger is chosen yet: offer the library's usual shape for that chord
   const fingeringSuggestion = useMemo(() => {
     if (!instrument.hasChordLibrary || !isStandard || isBlank) return null;
 
-    const exact = findLibraryChord(strings);
-    if (exact) {
-      const suggested = chordToStrings(exact);
-      const differs = suggested.some(
-        (s, i) =>
-          s.fret !== 0 && s.fret !== 'X' && s.finger !== strings[i].finger
-      );
+    const match = findLibraryChord(strings);
+    if (match) {
+      if (match.unplayed > 0 && useCustom) return null;
+      const suggested = chordToStrings(match.chord);
+      const differs =
+        match.unplayed > 0 ||
+        suggested.some(
+          (s, i) =>
+            s.fret !== 0 && s.fret !== 'X' && s.finger !== strings[i].finger
+        );
       return differs
         ? {
-            kind: 'fingering' as const,
-            name: formatChordName(exact.chordName),
+            kind:
+              match.unplayed > 0 ? ('shape' as const) : ('fingering' as const),
+            name: formatChordName(match.chord.chordName),
             strings: suggested,
           }
         : null;
@@ -384,7 +391,7 @@ export function ChordDesigner() {
           strings: chordToStrings(usual),
         }
       : null;
-  }, [isStandard, isBlank, strings, detectedName]);
+  }, [isStandard, isBlank, strings, detectedName, useCustom]);
 
   // One string at a time, with the chosen sound and tuning
   const handlePlayNote = useCallback(

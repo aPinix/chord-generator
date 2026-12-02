@@ -587,12 +587,60 @@ export function findLibraryChordByName(name: string): ChordData | undefined {
   );
 }
 
+type Frets = { fret: number | 'X' | 0 }[];
+
+/**
+ * The ways a shape can be read, as given first. Open strings under a chord
+ * are mostly strings nobody plays: fret a C and the low E is still open, yet
+ * the chord is a C and not a C/E. So each further reading leaves out one
+ * more of the lowest open strings.
+ *
+ * A muted string at the bottom says the ones above it are meant, so such a
+ * shape is read only as given. So is one with no finger down: open strings
+ * are then all there is. Strings run high string first.
+ */
+export function readShape<T extends { fret: number | 'X' | 0 }>(
+  strings: T[]
+): T[][] {
+  const readings = [strings];
+  if (!strings.some((s) => typeof s.fret === 'number' && s.fret > 0))
+    return readings;
+  for (let low = strings.length - 1; low > 0; low--) {
+    if (strings[low].fret !== 0) break;
+    readings.push(
+      strings.map((s, i) => (i >= low ? { ...s, fret: 'X' as const } : s))
+    );
+  }
+  return readings;
+}
+
+const isSlashChord = (chord: ChordData) => chord.chordName.split(',')[3] !== '';
+
 /** The library chord with exactly these frets, if any (standard tuning). */
-export function findLibraryChord(
-  strings: { fret: number | 'X' | 0 }[]
-): ChordData | undefined {
+function findExactLibraryChord(strings: Frets): ChordData | undefined {
   const pattern = stringsToPattern(strings);
   return COMMON_CHORDS.find((chord) => chord.strings === pattern);
+}
+
+export interface LibraryMatch {
+  chord: ChordData;
+  /** How many low open strings the library's shape leaves out */
+  unplayed: number;
+}
+
+/**
+ * The library chord a shape is, if any (standard tuning). A chord with its
+ * root in the bass wins, even when it leaves out low open strings: a C shape
+ * over an open low E is the library's C before it is its C/E.
+ */
+export function findLibraryChord(strings: Frets): LibraryMatch | undefined {
+  const readings = readShape(strings);
+  for (const [unplayed, reading] of readings.entries()) {
+    const chord = findExactLibraryChord(reading);
+    if (chord && !isSlashChord(chord)) return { chord, unplayed };
+  }
+  const exact = findExactLibraryChord(strings);
+  return exact && { chord: exact, unplayed: 0 };
 }
 
 // The chords most songs are built from, in the order players learn them
@@ -619,21 +667,6 @@ export function getPopularChords(): ChordData[] {
   return POPULAR_CHORD_NAMES.map((name) =>
     COMMON_CHORDS.find((chord) => chord.chordName === name)
   ).filter((chord): chord is ChordData => chord !== undefined);
-}
-
-export function detectChordName(
-  strings: { fret: number | 'X' | 0 }[]
-): string | null {
-  const pattern = stringsToPattern(strings);
-
-  // Find exact match
-  const exactMatch = COMMON_CHORDS.find((chord) => chord.strings === pattern);
-  if (exactMatch) {
-    return formatChordName(exactMatch.chordName);
-  }
-
-  // If no exact match, return null
-  return null;
 }
 
 // Root notes in order
