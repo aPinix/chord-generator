@@ -22,6 +22,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { APP_NAME } from '@/config/variables.config';
 import { useHistory } from '@/hooks/use-history';
 import { isTextField, useHotkey } from '@/hooks/use-hotkey';
 import { usePersistentState } from '@/hooks/use-persistent-state';
@@ -289,6 +290,16 @@ export function ChordDesigner() {
   // An unrecognised shape reads "Custom" rather than an old name
   const chordName = useCustom ? customName : (detectedName ?? '');
   const isBlank = strings.every((s) => s.fret === 0);
+
+  // The tab says which chord is on the fretboard: "Fretmaker (Am7)". With
+  // no chord, or a shape that has no name, it is the app's name alone.
+  useEffect(() => {
+    const name = chordName.trim();
+    document.title = name ? `${APP_NAME} (${name})` : APP_NAME;
+    return () => {
+      document.title = APP_NAME;
+    };
+  }, [chordName]);
 
   // While the sheet is shut the Diagram button jumps now and then: soon
   // after the interface appears, then every half minute, chord or no chord.
