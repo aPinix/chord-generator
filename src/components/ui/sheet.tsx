@@ -26,7 +26,9 @@ function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {
   return (
     <SheetPrimitive.Backdrop
       className={cn(
-        'fixed inset-0 z-50 bg-black/10 duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0',
+        // The page behind, dimmed and out of focus. `frost-veil` in
+        // globals.css eases it in and out.
+        'frost-veil fixed inset-0 z-50',
         className
       )}
       data-slot="sheet-overlay"

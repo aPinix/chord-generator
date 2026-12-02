@@ -9,6 +9,7 @@ import {
   formatChordName,
   searchChords,
 } from '@/lib/chord-data';
+import { glassPanel } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import type { ChordData, StringState } from '@/types/chord';
 import { ChordDiagram } from './chord-diagram';
@@ -168,7 +169,7 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
 
   return (
     <div className={cn('relative', className)} ref={rootRef}>
-      <div className="flex h-12 items-center gap-2 rounded-full bg-stage-raised pr-1.5 pl-4 shadow-[0_1px_2px_rgb(16_37_30/12%)] ring-1 ring-stage-edge transition-shadow focus-within:ring-2 focus-within:ring-stage-foreground">
+      <div className="glass flex h-11 items-center gap-2 rounded-full pr-1 pl-3.5 transition-shadow focus-within:ring-2 focus-within:ring-stage-foreground pointer-coarse:h-12">
         <SearchIcon className="size-4.5 shrink-0 text-stage-muted" />
         <input
           aria-activedescendant={
@@ -205,7 +206,10 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
 
       {showPanel && (
         <div
-          className="absolute inset-x-0 top-full z-40 mt-2 max-h-[min(26rem,55dvh)] overflow-y-auto rounded-3xl bg-popover p-2 text-popover-foreground shadow-[0_24px_48px_-12px_rgb(16_37_30/35%)] ring-1 ring-border"
+          className={cn(
+            glassPanel,
+            'absolute inset-x-0 top-full z-40 mt-2 max-h-[min(26rem,55dvh)] overflow-y-auto rounded-3xl p-2 text-popover-foreground'
+          )}
           id={listboxId}
           role="listbox"
         >
@@ -225,7 +229,7 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
                     aria-selected={isActive}
                     className={cn(
                       'flex cursor-pointer items-center gap-3 rounded-2xl p-2 text-left transition-colors outline-none',
-                      isActive ? 'bg-muted' : 'hover:bg-muted/60'
+                      isActive ? 'bg-foreground/8' : 'hover:bg-foreground/5'
                     )}
                     id={optionId(index)}
                     key={`${chord.chordName}-${chord.strings}-${index}`}

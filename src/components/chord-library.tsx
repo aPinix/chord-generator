@@ -190,7 +190,7 @@ export const ChordLibrary = ({
       <Dialog.Trigger
         render={
           <button
-            className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-2.5 pl-4 text-sm font-semibold text-stage transition-transform outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 active:scale-97 max-md:pr-4 pointer-coarse:h-10 pointer-coarse:pr-4"
+            className="flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-2.5 pl-4 text-sm font-semibold text-stage transition-colors outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 active:bg-stage-foreground/80 max-md:pr-4 pointer-coarse:h-10 pointer-coarse:pr-4"
             type="button"
           />
         }
@@ -202,15 +202,17 @@ export const ChordLibrary = ({
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/35 backdrop-blur-sm transition-opacity duration-300 data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:opacity-0" />
+        {/* The page behind, dimmed and out of focus */}
+        <Dialog.Backdrop className="frost-veil fixed inset-0 z-50" />
         <Dialog.Popup
-          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-3xl bg-background text-foreground shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] ring-1 ring-foreground/10 transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)]"
+          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 frost-panel flex-col overflow-hidden rounded-3xl text-foreground shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)]"
+          data-covers-scene=""
           initialFocus={searchRef}
         >
           <header className="flex items-start justify-between gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
             <div>
               <Dialog.Title className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-                Chord library
+                Chords library
               </Dialog.Title>
               <Dialog.Description className="mt-1.5 text-sm text-muted-foreground">
                 <span className="pointer-coarse:hidden">
@@ -223,15 +225,15 @@ export const ChordLibrary = ({
               </Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="Close the chord library"
-              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
+              aria-label="Close the chords library"
+              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
             >
               <XIcon className="size-5" />
             </Dialog.Close>
           </header>
 
-          <div className="flex shrink-0 flex-col gap-3 border-b border-border px-4 pt-4 pb-3 sm:px-6">
-            <div className="flex h-11 items-center gap-2 rounded-full bg-muted pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-ring pointer-coarse:h-12">
+          <div className="flex shrink-0 flex-col gap-3 border-b border-foreground/10 px-4 pt-4 pb-3 sm:px-6">
+            <div className="flex h-11 items-center gap-2 rounded-full bg-foreground/8 pr-1.5 pl-4 transition-shadow focus-within:ring-2 focus-within:ring-ring pointer-coarse:h-12">
               <SearchIcon className="size-4.5 shrink-0 text-muted-foreground" />
               <input
                 aria-label="Filter chords"
@@ -251,7 +253,7 @@ export const ChordLibrary = ({
               {filter && (
                 <button
                   aria-label="Clear the filter"
-                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-background hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-9"
+                  className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-9"
                   onClick={() => {
                     setFilter('');
                     searchRef.current?.focus();
@@ -270,7 +272,7 @@ export const ChordLibrary = ({
             >
               {categories.map((category) => (
                 <button
-                  className="h-8 shrink-0 cursor-pointer rounded-full bg-muted px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-10 pointer-coarse:px-4"
+                  className="h-8 shrink-0 cursor-pointer rounded-full bg-foreground/8 px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:h-10 pointer-coarse:px-4"
                   key={category.id}
                   onClick={() =>
                     document
@@ -318,7 +320,7 @@ export const ChordLibrary = ({
                     const name = formatChordName(chord.chordName);
                     return (
                       <div
-                        className="overflow-hidden rounded-xl bg-white text-zinc-600 ring-1 ring-border transition-shadow hover:shadow-md hover:ring-foreground/40 has-focus-visible:ring-2 has-focus-visible:ring-ring"
+                        className="overflow-hidden rounded-xl bg-white text-zinc-600 shadow-[0_1px_2px_rgb(0_0_0/10%)] transition-shadow hover:shadow-md hover:ring-1 hover:ring-foreground/40 has-focus-visible:ring-2 has-focus-visible:ring-ring"
                         key={`${chord.chordName}-${chord.strings}`}
                       >
                         <button

@@ -8,8 +8,9 @@ import {
 } from '@/lib/tunings';
 import type { StringState } from '@/types/chord';
 
-// Strings are kept high E first in the UI, tunings are low string first
-const tuningIndex = (stringIndex: number) => 5 - stringIndex;
+// Strings are kept high string first in the UI, tunings low string first
+const tuningIndex = (stringIndex: number, tuning: TuningNotes) =>
+  tuning.length - 1 - stringIndex;
 
 /** The MIDI note a string sounds at its current fret, or null when muted. */
 export function getSoundingMidi(
@@ -18,7 +19,7 @@ export function getSoundingMidi(
   tuning: TuningNotes = STANDARD_TUNING
 ): number | null {
   if (fret === 'X') return null;
-  return tuning[tuningIndex(stringIndex)] + fret;
+  return tuning[tuningIndex(stringIndex, tuning)] + fret;
 }
 
 /** Sounding note names from the low string to the high string. */
@@ -49,18 +50,23 @@ export function getFretPattern(strings: StringState[]): string[] {
 }
 
 /**
- * Name the chord on the fretboard. In standard tuning the chord library is
- * checked first, so its shapes keep their familiar names.
+ * Name the chord on the fretboard. On a guitar in standard tuning the chord
+ * library is checked first, so its shapes keep their familiar names.
+ * `standard` is the instrument's own standard tuning.
  */
 export function detectChord(
   strings: StringState[],
-  tuning: TuningNotes = STANDARD_TUNING
+  tuning: TuningNotes = STANDARD_TUNING,
+  standard: TuningNotes = STANDARD_TUNING
 ): string | null {
-  if (isStandardTuning(tuning)) {
-    // Six open strings are a starting point, not a chord worth naming
+  if (isStandardTuning(tuning, standard)) {
+    // Every string open is a starting point, not a chord worth naming
     if (strings.every((s) => s.fret === 0)) return null;
 
-    const fromLibrary = detectChordName(strings);
+    // The library is of six-string guitar shapes
+    const fromLibrary = isStandardTuning(tuning)
+      ? detectChordName(strings)
+      : null;
     if (fromLibrary) return fromLibrary;
   }
 

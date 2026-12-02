@@ -4,17 +4,33 @@ import {
   EraserIcon,
   EyeIcon,
   EyeOffIcon,
+  ImageDownIcon,
   type LucideIcon,
   Redo2Icon,
+  SearchIcon,
   Undo2Icon,
   WandSparklesIcon,
   XIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { useHistory } from '@/hooks/use-history';
+import { isTextField, useHotkey } from '@/hooks/use-hotkey';
 import { usePersistentState } from '@/hooks/use-persistent-state';
-import { playChord, pluckString, setTuning } from '@/lib/chord-audio';
+import {
+  playChord,
+  pluckString,
+  preloadChord,
+  setTuning,
+} from '@/lib/chord-audio';
 import {
   chordToStrings,
   findLibraryChord,
@@ -30,34 +46,33 @@ import {
   splitChordName,
 } from '@/lib/notes';
 import {
+  BASS5_TUNING,
+  BASS_TUNING,
   findTuningPreset,
   isStandardTuning,
   isValidTuning,
+  isValidTuningFor,
   STANDARD_TUNING,
   type TuningNotes,
 } from '@/lib/tunings';
+import { glassPanel } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import type { SavedChord, StringState } from '@/types/chord';
-import { TOTAL_STRINGS } from '@/types/chord';
+import { instrumentFor, type StringFamily } from '@/lib/instruments';
 import { AndTooltip } from './and/and-tooltip';
 import { ChordDiagram } from './chord-diagram';
 import { ChordPlayer, STRUM_SPEED } from './chord-player';
 import { ChordSearch } from './chord-search';
-import { FretboardLegend } from './fretboard-legend';
-import { GuitarFretboard, type Strum } from './guitar-fretboard';
+import { ChordStrip, SAVED_CHORD_HOTKEYS } from './chord-strip';
+import type { Strum } from './guitar-fretboard';
 import { SoundSelect, TuningMenu } from './guitar-setup';
+import { Header } from './layout/header';
 import { PickIcon } from './pick-icon';
-import { PopularChords } from './popular-chords';
-import { SAVED_CHORD_HOTKEYS, SavedChords } from './saved-chords';
+import { DEFAULT_GUITAR, GUITAR_LOOKS } from './scene/guitar-looks';
+import { GuitarScene } from './scene/guitar-scene';
+import { SceneHelp } from './scene-help';
+import { ThemeModeSelector } from './theme/theme-mode-selector';
 import { ZenMode } from './zen-mode';
-
-const initialStrings: StringState[] = Array.from(
-  { length: TOTAL_STRINGS },
-  () => ({
-    fret: 0,
-    finger: undefined,
-  })
-);
 
 interface ChordState {
   strings: StringState[];
@@ -65,15 +80,42 @@ interface ChordState {
   useCustom: boolean;
 }
 
-const initialChordState: ChordState = {
-  strings: initialStrings,
+/** Nothing on the fretboard: every string open */
+const blankChord = (strings: number): ChordState => ({
+  strings: Array.from({ length: strings }, () => ({
+    fret: 0,
+    finger: undefined,
+  })),
   customName: '',
   useCustom: false,
+});
+
+// Instruments with different numbers of strings each keep a fretboard, an
+// undo history and a tuning of their own, so going over to the bass and back
+// loses nothing
+const BLANK: Record<StringFamily, ChordState> = {
+  six: blankChord(6),
+  five: blankChord(5),
+  four: blankChord(4),
 };
 
 const TUNING_STORAGE_KEY = 'g-chord-tuning';
+const BASS_TUNING_STORAGE_KEY = 'g-chord-tuning-bass';
+const BASS5_TUNING_STORAGE_KEY = 'g-chord-tuning-bass5';
+const isValidBassTuning = isValidTuningFor(BASS_TUNING);
+const isValidBass5Tuning = isValidTuningFor(BASS5_TUNING);
+
+// The Diagram button draws the eye now and then: first soon after the page
+// settles, then every half minute, and not straight after the sheet has
+// been open.
+const NUDGE_FIRST_MS = 8000;
+const NUDGE_EVERY_MS = 30_000;
+const NUDGE_REST_MS = 45_000;
+/** Longer than the pulse itself: clears it where no animation ran to end it */
+const NUDGE_LASTS_MS = 3000;
 const SAVED_CHORDS_STORAGE_KEY = 'g-chord-saved-chords';
 const SHOW_NAME_STORAGE_KEY = 'g-chord-show-name';
+const LEFT_HANDED_STORAGE_KEY = 'g-chord-left-handed';
 
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === 'boolean';
@@ -87,27 +129,35 @@ const isSavedChordList = (value: unknown): value is SavedChord[] =>
       typeof chord.id === 'string' &&
       typeof chord.name === 'string' &&
       Array.isArray(chord.strings) &&
-      chord.strings.length === TOTAL_STRINGS
+      chord.strings.length >= 4 &&
+      chord.strings.length <= 6
   );
 
 // Only fret positions decide whether two shapes are the same chord
 const fretKey = (strings: StringState[]) =>
   strings.map((s) => s.fret).join(',');
 
-const isTextField = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
-  target.closest('input, textarea, select, [contenteditable="true"]') !== null;
-
 const isSearchField = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('[role="combobox"]') !== null;
 
-const isInteractive = (target: EventTarget | null) =>
+// Anything that has taken over the keyboard: a dialog, an open menu or list
+const isInOverlay = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   target.closest(
-    'input, textarea, select, button, a, [role="dialog"], [contenteditable="true"]'
+    '[role="dialog"], [role="listbox"], [role="menu"], [data-slot="popover-content"], [data-slot="select-content"]'
   ) !== null;
 
 export function ChordDesigner() {
+  // The sound menu owns the choice; the scene shows the matching instrument
+  const [guitarType, setGuitarType] = useState(DEFAULT_GUITAR);
+  const instrument = instrumentFor(guitarType);
+  const { family } = instrument;
+
+  const histories = {
+    six: useHistory<ChordState>(BLANK.six),
+    five: useHistory<ChordState>(BLANK.five),
+    four: useHistory<ChordState>(BLANK.four),
+  };
   const {
     state: chordState,
     set: setChordState,
@@ -115,21 +165,83 @@ export function ChordDesigner() {
     redo,
     canUndo,
     canRedo,
-  } = useHistory<ChordState>(initialChordState);
+  } = histories[family];
 
   const { strings, customName, useCustom } = chordState;
   const [strum, setStrum] = useState<Strum | null>(null);
   const [isZenOpen, setIsZenOpen] = useState(false);
+  const [isDiagramOpen, setIsDiagramOpen] = useState(false);
+  // Now and then the Diagram button draws the eye: it is what the chord is for
+  const [isNudging, setIsNudging] = useState(false);
+  const hasNudged = useRef(false);
+  const diagramSeenAt = useRef(0);
+  useHotkey('d', () => setIsDiagramOpen(true));
+  // The interface waits for the guitar to arrive before it fades in
+  const [isReady, setIsReady] = useState(false);
+  const handleSettled = useCallback(() => setIsReady(true), []);
+  useEffect(() => {
+    // Never leave the controls hidden if the scene is slow to load
+    const fallback = setTimeout(() => setIsReady(true), 8000);
+    return () => clearTimeout(fallback);
+  }, []);
 
-  const [tuning, setTuningState] = usePersistentState<TuningNotes>(
+  // On a phone the search field hides behind an icon until it is wanted
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const openSearch = () => {
+    // Focus within the tap itself, or iOS keeps the keyboard down
+    flushSync(() => setIsSearchOpen(true));
+    searchRef.current?.querySelector('input')?.focus();
+  };
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !searchRef.current?.contains(event.target)
+      ) {
+        setIsSearchOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  }, [isSearchOpen]);
+
+  const [guitarTuning, setGuitarTuning] = usePersistentState<TuningNotes>(
     TUNING_STORAGE_KEY,
     STANDARD_TUNING,
     isValidTuning
   );
-  const [savedChords, setSavedChords] = usePersistentState<SavedChord[]>(
+  const [bassTuning, setBassTuning] = usePersistentState<TuningNotes>(
+    BASS_TUNING_STORAGE_KEY,
+    BASS_TUNING,
+    isValidBassTuning
+  );
+  const [bass5Tuning, setBass5Tuning] = usePersistentState<TuningNotes>(
+    BASS5_TUNING_STORAGE_KEY,
+    BASS5_TUNING,
+    isValidBass5Tuning
+  );
+  const [tuning, setTuningState] =
+    family === 'four'
+      ? [bassTuning, setBassTuning]
+      : family === 'five'
+        ? [bass5Tuning, setBass5Tuning]
+        : [guitarTuning, setGuitarTuning];
+
+  // Saved chords are kept together; the strip shows the ones that fit the
+  // instrument in hand
+  const [allSavedChords, setSavedChords] = usePersistentState<SavedChord[]>(
     SAVED_CHORDS_STORAGE_KEY,
     [],
     isSavedChordList
+  );
+  const savedChords = useMemo(
+    () =>
+      allSavedChords.filter(
+        (chord) => chord.strings.length === instrument.strings
+      ),
+    [allSavedChords, instrument.strings]
   );
 
   // Whether the chord name is printed on the exported diagram
@@ -139,14 +251,21 @@ export function ChordDesigner() {
     isBoolean
   );
 
+  // Left-handed players see the guitar mirrored, nut on the right
+  const [isLeftHanded, setIsLeftHanded] = usePersistentState<boolean>(
+    LEFT_HANDED_STORAGE_KEY,
+    false,
+    isBoolean
+  );
+
   // Keep the audio engine in the same tuning as the fretboard
   useEffect(() => {
     setTuning(tuning);
   }, [tuning]);
 
-  const tuningPreset = findTuningPreset(tuning);
+  const tuningPreset = findTuningPreset(tuning, instrument.presets);
   const flats = tuningPreset?.flats ?? false;
-  const isStandard = isStandardTuning(tuning);
+  const isStandard = isStandardTuning(tuning, instrument.standard);
   const stringNames = useMemo(
     () => getStringNames(tuning, flats),
     [tuning, flats]
@@ -162,12 +281,55 @@ export function ChordDesigner() {
 
   // The name follows the notes, so it stays right when the tuning changes
   const detectedName = useMemo(
-    () => detectChord(strings, tuning),
+    () => detectChord(strings, tuning, instrument.standard),
     [strings, tuning]
   );
   // An unrecognised shape reads "Custom" rather than an old name
   const chordName = useCustom ? customName : (detectedName ?? '');
   const isBlank = strings.every((s) => s.fret === 0);
+
+  // While the sheet is shut the Diagram button jumps now and then: soon
+  // after the interface appears, then every half minute, chord or no chord.
+  // Someone who has just had the sheet open is left alone for a while.
+  useEffect(() => {
+    if (!isReady || isDiagramOpen) return;
+    let timer = 0;
+    const wait = (delay: number) => {
+      timer = window.setTimeout(() => {
+        const isQuiet =
+          document.visibilityState === 'visible' &&
+          !document.querySelector('[data-covers-scene]');
+        if (isQuiet) {
+          hasNudged.current = true;
+          setIsNudging(true);
+        }
+        wait(NUDGE_EVERY_MS);
+      }, delay);
+    };
+    const sinceSeen = Date.now() - diagramSeenAt.current;
+    wait(
+      diagramSeenAt.current && sinceSeen < NUDGE_REST_MS
+        ? NUDGE_REST_MS - sinceSeen
+        : hasNudged.current
+          ? NUDGE_EVERY_MS
+          : NUDGE_FIRST_MS
+    );
+    return () => clearTimeout(timer);
+  }, [isReady, isDiagramOpen]);
+
+  useEffect(() => {
+    if (!isDiagramOpen) return;
+    diagramSeenAt.current = Date.now();
+    setIsNudging(false);
+  }, [isDiagramOpen]);
+
+  // With reduced motion the button only wears a ring for a moment, and no
+  // animation ends to take it off again
+  useEffect(() => {
+    if (!isNudging) return;
+    const timer = setTimeout(() => setIsNudging(false), NUDGE_LASTS_MS);
+    return () => clearTimeout(timer);
+  }, [isNudging]);
   // Exactly what Clear would leave behind: nothing left to clear
   const isCleared = isBlank && customName === '' && !useCustom;
 
@@ -179,7 +341,7 @@ export function ChordDesigner() {
   // - the notes make a chord the library knows, played another way, and no
   //   finger is chosen yet: offer the library's usual shape for that chord
   const fingeringSuggestion = useMemo(() => {
-    if (!isStandard || isBlank) return null;
+    if (!instrument.hasChordLibrary || !isStandard || isBlank) return null;
 
     const exact = findLibraryChord(strings);
     if (exact) {
@@ -214,11 +376,27 @@ export function ChordDesigner() {
   // One string at a time, with the chosen sound and tuning
   const handlePlayNote = useCallback(
     (lowStringIndex: number) => {
-      const fret = strings[TOTAL_STRINGS - 1 - lowStringIndex].fret;
+      const fret = strings[strings.length - 1 - lowStringIndex].fret;
       pluckString(lowStringIndex, fret);
     },
     [strings]
   );
+
+  // The pick in the scene: each string it crosses sounds on its own
+  const handlePluck = useCallback(
+    (stringIndex: number, velocity: number, delay: number) => {
+      pluckString(
+        strings.length - 1 - stringIndex,
+        strings[stringIndex].fret,
+        velocity,
+        delay
+      );
+    },
+    [strings]
+  );
+  const handlePickUp = useCallback(() => {
+    preloadChord([...strings].reverse().map((s) => s.fret));
+  }, [strings]);
 
   // Closing the suggestion holds until the dots or fingers change
   const suggestionKey = JSON.stringify(strings);
@@ -263,12 +441,23 @@ export function ChordDesigner() {
     [strings]
   );
 
+  // A new tuning is heard straight away: the same shape, strummed as retuned
+  const handleTuningChange = useCallback(
+    (next: TuningNotes) => {
+      setTuningState(next);
+      // The audio engine is told now, ahead of the effect that keeps it in step
+      setTuning(next);
+      handleStrum(STRUM_SPEED.normal);
+    },
+    [setTuningState, handleStrum]
+  );
+
   // Let the strings settle, so a later re-render doesn't replay the strum
   useEffect(() => {
     if (!strum) return;
     const settle = setTimeout(
       () => setStrum(null),
-      1000 + strum.speed * (TOTAL_STRINGS - 1)
+      1000 + strum.speed * (strings.length - 1)
     );
     return () => clearTimeout(settle);
   }, [strum]);
@@ -277,7 +466,8 @@ export function ChordDesigner() {
   const loadChord = useCallback(
     (newStrings: StringState[], name?: string) => {
       const keepName =
-        Boolean(name) && name !== detectChord(newStrings, tuning);
+        Boolean(name) &&
+        name !== detectChord(newStrings, tuning, instrument.standard);
       setChordState({
         strings: newStrings,
         customName: keepName && name ? name : '',
@@ -297,10 +487,10 @@ export function ChordDesigner() {
 
   // The open strings in the current tuning, chord or not
   const handlePlayOpen = useCallback(() => {
-    playChord(Array(TOTAL_STRINGS).fill(0), {
+    playChord(Array(strings.length).fill(0), {
       strumSpeed: STRUM_SPEED.normal,
     });
-  }, []);
+  }, [strings.length]);
 
   // Picking a popular chord plays it straight away, strings and all
   const handlePopularSelect = useCallback(
@@ -348,7 +538,8 @@ export function ChordDesigner() {
     const cleared = clearedSaved.current;
     if (!cleared) return false;
     clearedSaved.current = null;
-    setSavedChords(cleared);
+    // Back among whatever is saved for the other instruments
+    setSavedChords((previous) => [...previous, ...cleared]);
     toast.dismiss('saved-chords-cleared');
     return true;
   }, [setSavedChords]);
@@ -357,7 +548,9 @@ export function ChordDesigner() {
     const cleared = savedChords;
     if (cleared.length === 0) return;
     clearedSaved.current = cleared;
-    setSavedChords([]);
+    setSavedChords((previous) =>
+      previous.filter((chord) => !cleared.includes(chord))
+    );
     toast(
       cleared.length === 1
         ? 'Cleared 1 saved chord'
@@ -383,7 +576,8 @@ export function ChordDesigner() {
     [setSavedChords]
   );
 
-  // Keyboard: undo and redo, Space to strum, 1–9 for saved chords
+  // Keyboard: undo and redo, Space to strum, 1–9 for saved chords. The
+  // single letters (S, I, T, D) belong to the controls they press.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
@@ -416,16 +610,29 @@ export function ChordDesigner() {
         }
         return;
       }
+    };
 
-      // Zen mode has its own strumming keys
-      if (e.key === ' ' && !e.repeat && !isInteractive(e.target)) {
-        e.preventDefault();
-        handleStrum(STRUM_SPEED.normal);
-      }
+    // Space always strums, whatever button was pressed last. Only typing
+    // keeps it, and dialogs and open menus, which have their own keys (Zen
+    // mode strums with it too). Caught on the way down, before the focused
+    // button or menu can act on it, so a strum is all it ever does.
+    const handleSpace = (e: KeyboardEvent) => {
+      if (e.key !== ' ' || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTextField(e.target) || isInOverlay(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.type === 'keydown' && !e.repeat) handleStrum(STRUM_SPEED.normal);
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleSpace, true);
+    // A button is pressed when Space comes back up: that is stopped too
+    window.addEventListener('keyup', handleSpace, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleSpace, true);
+      window.removeEventListener('keyup', handleSpace, true);
+    };
   }, [undo, redo, handleStrum, savedChords, handleSavedSelect, restoreSaved]);
 
   const handleStringChange = useCallback(
@@ -451,9 +658,17 @@ export function ChordDesigner() {
     [strings, chordState, setChordState]
   );
 
+  // Several strings in one step, so one Undo takes them all back
+  const handleStringsChange = useCallback(
+    (newStrings: StringState[]) => {
+      setChordState({ ...chordState, strings: newStrings, useCustom: false });
+    },
+    [chordState, setChordState]
+  );
+
   // A normal history step, so Undo brings the chord back
   const handleClear = useCallback(() => {
-    setChordState(initialChordState);
+    setChordState(BLANK[family]);
   }, [setChordState]);
 
   const handleCustomNameChange = useCallback(
@@ -482,17 +697,123 @@ export function ChordDesigner() {
     ? undefined
     : (tuningPreset?.name ?? 'Custom tuning');
 
+  // Undo, redo and clear: beside the chord name on a phone, in the dock
+  // on a wider screen
+  const editButtons = (
+    <>
+      <ToolbarIconButton
+        disabled={!canUndo}
+        icon={Undo2Icon}
+        label="Undo"
+        onClick={undo}
+        shortcut="⌘Z"
+      />
+      <ToolbarIconButton
+        disabled={!canRedo}
+        icon={Redo2Icon}
+        label="Redo"
+        onClick={redo}
+        shortcut="⌘⇧Z"
+      />
+      <ToolbarIconButton
+        disabled={isCleared}
+        icon={EraserIcon}
+        label="Clear the fretboard"
+        onClick={handleClear}
+      />
+    </>
+  );
+
   return (
     <>
-      {/* The instrument */}
       <section
         aria-label="Fretboard"
-        className="bg-stage pb-8 text-stage-foreground sm:pb-10"
+        className="scene relative h-dvh overflow-hidden text-stage-foreground"
+        data-ready={isReady || undefined}
       >
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 pt-4 lg:flex-row lg:items-end lg:justify-between lg:gap-12 lg:pt-8">
-            <div className="min-w-0">
+        <GuitarScene
+          callout={
+            shownSuggestion && {
+              ...calloutAnchor(strings, shownSuggestion.strings),
+              node: (
+                <FingeringSuggestion
+                  isVisible={offeredSuggestion !== null}
+                  kind={shownSuggestion.kind}
+                  name={shownSuggestion.name}
+                  onApply={applyFingering}
+                  onDismiss={dismissFingering}
+                  onHidden={() => {
+                    setShownSuggestion(null);
+                    setIsPreviewingSuggestion(false);
+                  }}
+                  onPreviewChange={setIsPreviewingSuggestion}
+                  strings={shownSuggestion.strings}
+                />
+              ),
+            }
+          }
+          isLeftHanded={isLeftHanded}
+          isPreviewing={isPreviewingSuggestion && offeredSuggestion !== null}
+          look={GUITAR_LOOKS[guitarType]}
+          onGuitarShown={() => handleStrum(STRUM_SPEED.normal)}
+          onPickUp={handlePickUp}
+          onPluck={handlePluck}
+          onStrum={() => handleStrum(STRUM_SPEED.normal)}
+          onFingerChange={handleFingerChange}
+          onSettled={handleSettled}
+          onStringChange={handleStringChange}
+          onStringsChange={handleStringsChange}
+          stringNames={stringNames}
+          strings={fretboardStrings}
+          strum={strum}
+        />
+
+        {/*
+          The interface floats over the scene. Only the controls themselves
+          take presses; everywhere else a press goes through to the guitar.
+        */}
+        <div className="hud pointer-events-none absolute inset-0 isolate flex flex-col [&_:is(a,button,input,.glass)]:pointer-events-auto">
+          <Header>
+            {/* The chord search and library are of guitar shapes: a bass
+                does without them */}
+            <div
+              className="max-sm:absolute max-sm:inset-x-3 max-sm:top-2.5 max-sm:z-30 max-sm:hidden max-sm:data-open:block sm:w-80 lg:w-[26rem] short:absolute short:inset-x-3 short:top-2.5 short:z-30 short:hidden short:w-auto short:data-open:block"
+              data-open={isSearchOpen || undefined}
+              hidden={!instrument.hasChordLibrary}
+              ref={searchRef}
+            >
+              <ChordSearch
+                onChordSelect={(newStrings, name) => {
+                  handleLibrarySelect(newStrings, name);
+                  setIsSearchOpen(false);
+                }}
+              />
+            </div>
+            <button
+              aria-label="Find a chord"
+              className="glass flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground sm:hidden short:flex"
+              hidden={!instrument.hasChordLibrary}
+              onClick={openSearch}
+              type="button"
+            >
+              <SearchIcon className="size-4.5" />
+            </button>
+            <SceneHelp />
+            <ThemeModeSelector />
+          </Header>
+
+          <div className="contents" inert={!isReady}>
+            <div
+              // Left-handed, the body is on this side, so the name moves over
+              className={cn(
+                'hud-item flex px-4 pt-2.5 sm:px-6 lg:pt-6 short:absolute short:top-3 short:left-40 short:p-0',
+                isLeftHanded && 'justify-end text-right short:justify-start'
+              )}
+              style={{ '--from': '-10px' } as React.CSSProperties}
+            >
               <ChordHeading
+                className="short:flex short:items-center short:gap-4"
+                isRightAligned={isLeftHanded}
                 isBlank={isBlank}
                 name={chordName}
                 notes={soundingNotes}
@@ -501,154 +822,150 @@ export function ChordDesigner() {
                 strings={strings}
               />
             </div>
-            <ChordSearch
-              className="w-full lg:-mb-2 lg:max-w-md"
-              onChordSelect={handleLibrarySelect}
-            />
-          </div>
 
-          <PopularChords
-            className="mt-6 sm:mt-8"
-            currentPattern={stringsToPattern(strings)}
-            onSelect={handlePopularSelect}
-          />
-
-          <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6">
-            <div className="flex items-center gap-2">
-              <ChordPlayer onStrum={handleStrum} />
-              <button
-                className="ml-auto flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium ring-1 ring-stage-edge transition-colors outline-none hover:bg-stage-raised/60 focus-visible:ring-2 focus-visible:ring-stage-foreground active:scale-97 sm:ml-0 pointer-coarse:h-11"
-                onClick={() => setIsZenOpen(true)}
-                type="button"
+            {/* Below the dock's breakpoint the edit buttons sit under the header */}
+            <div
+              className={cn(
+                'absolute top-[4.25rem] lg:hidden short:hidden',
+                isLeftHanded ? 'left-4 sm:left-6' : 'right-4 sm:right-6'
+              )}
+            >
+              <div
+                className="hud-item glass flex items-center rounded-full p-1"
+                style={{ '--from': '0px' } as React.CSSProperties}
               >
-                <PickIcon className="h-4.5 w-4 text-pick" />
-                Zen mode
-              </button>
+                {editButtons}
+              </div>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <SoundSelect className="max-sm:flex-1" />
+            <div className="flex-1" />
+
+            <div
+              className="hud-item pointer-events-auto"
+              style={{ '--i': 1 } as React.CSSProperties}
+            >
+              <ChordStrip
+                activeSavedId={activeSavedId}
+                currentName={saveName}
+                currentPattern={stringsToPattern(strings)}
+                onClearSaved={handleClearSaved}
+                onRemoveSaved={handleRemoveSaved}
+                onSave={handleSaveChord}
+                onSelectPopular={handlePopularSelect}
+                hasPopular={instrument.hasChordLibrary}
+                onSelectSaved={handleSavedSelect}
+                saved={savedChords}
+              />
+            </div>
+
+            <div
+              className="hud-item flex items-center justify-center gap-1.5 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-6 lg:pb-5"
+              style={{ '--i': 2 } as React.CSSProperties}
+            >
+              <div className="glass flex items-center rounded-full p-1 lg:justify-self-start">
+                <SoundSelect
+                  onGuitarChange={(type) => {
+                    setGuitarType(type);
+                    // Fetch the new sound's notes while the guitar turns
+                    // round, ready for the strum that greets it
+                    handlePickUp();
+                  }}
+                />
                 <TuningMenu
-                  className="max-sm:flex-1"
-                  onTuningChange={setTuningState}
+                  instrument={instrument}
+                  isLeftHanded={isLeftHanded}
+                  onLeftHandedChange={setIsLeftHanded}
+                  onTuningChange={handleTuningChange}
                   tuning={tuning}
                 />
               </div>
 
-              <div className="flex shrink-0 items-center gap-1 sm:ml-1">
-                <ToolbarIconButton
-                  disabled={!canUndo}
-                  icon={Undo2Icon}
-                  label="Undo"
-                  onClick={undo}
-                  shortcut="⌘Z"
-                />
-                <ToolbarIconButton
-                  disabled={!canRedo}
-                  icon={Redo2Icon}
-                  label="Redo"
-                  onClick={redo}
-                  shortcut="⌘⇧Z"
-                />
+              <div className="glass flex items-center gap-0.5 rounded-full p-1 max-lg:order-first">
+                <ChordPlayer onStrum={handleStrum} />
                 <button
-                  className="ml-auto flex h-10 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-medium ring-1 ring-stage-edge transition-colors outline-none hover:bg-stage-raised/60 focus-visible:ring-2 focus-visible:ring-stage-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent sm:ml-1 pointer-coarse:h-11"
-                  disabled={isCleared}
-                  onClick={handleClear}
+                  aria-label="Zen mode"
+                  className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 compact:w-10 compact:justify-center compact:px-0 sm:pointer-coarse:h-11"
+                  onClick={() => setIsZenOpen(true)}
                   type="button"
                 >
-                  <EraserIcon className="size-4" />
-                  Clear
+                  <PickIcon className="h-4.5 w-4 text-pick" />
+                  <span className="compact:hidden">Zen</span>
                 </button>
+              </div>
+
+              <div className="flex items-center gap-2 lg:justify-self-end">
+                <div className="glass flex items-center rounded-full p-1 max-lg:hidden short:flex">
+                  {editButtons}
+                </div>
+                <AndTooltip
+                  asChild
+                  shortcut="D"
+                  trigger={
+                    <button
+                      aria-keyshortcuts="D"
+                      aria-label="Chord diagram: preview and download"
+                      className="glass nudge flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-5 pl-4 text-sm font-medium transition-colors outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground active:[--glass:var(--glass-pressed)] compact:w-12 compact:justify-center compact:px-0 sm:pointer-coarse:h-13"
+                      data-nudging={isNudging || undefined}
+                      onAnimationEnd={(event) => {
+                        // The band of light finishes first; wait for the jump
+                        if (event.animationName === 'nudge-jump') {
+                          setIsNudging(false);
+                        }
+                      }}
+                      onClick={() => setIsDiagramOpen(true)}
+                      type="button"
+                    >
+                      <ImageDownIcon className="size-4.5" />
+                      <span className="compact:hidden">Diagram</span>
+                    </button>
+                  }
+                >
+                  Preview and download
+                </AndTooltip>
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Previewed dots read as a suggestion until it is applied */}
-          <div
-            className="mt-4 data-previewing:**:[.fb-dot-in]:opacity-70 data-previewing:**:[.fb-dot-in]:outline-2 data-previewing:**:[.fb-dot-in]:outline-offset-2 data-previewing:**:[.fb-dot-in]:outline-white/80 data-previewing:**:[.fb-dot-in]:outline-dashed"
-            data-previewing={isPreviewingSuggestion || undefined}
-          >
-            <GuitarFretboard
-              callout={
-                shownSuggestion && {
-                  ...calloutAnchor(strings, shownSuggestion.strings),
-                  node: (
-                    <FingeringSuggestion
-                      isVisible={offeredSuggestion !== null}
-                      kind={shownSuggestion.kind}
-                      name={shownSuggestion.name}
-                      onApply={applyFingering}
-                      onDismiss={dismissFingering}
-                      onHidden={() => {
-                        setShownSuggestion(null);
-                        setIsPreviewingSuggestion(false);
-                      }}
-                      onPreviewChange={setIsPreviewingSuggestion}
-                      strings={shownSuggestion.strings}
-                    />
-                  ),
-                }
+      {/* The diagram rises from below the scene */}
+      <Sheet onOpenChange={setIsDiagramOpen} open={isDiagramOpen}>
+        <SheetContent
+          // Frosted like the chords library, with the scene blurred behind it
+          className="frost-panel max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl border-0 shadow-[0_-24px_64px_-20px_rgb(0_0_0/45%)]"
+          data-covers-scene=""
+          side="bottom"
+        >
+          <div className="container mx-auto px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+            <SheetHeader className="mb-8 max-w-xl gap-0 p-0">
+              <SheetTitle className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+                Your chord diagram
+              </SheetTitle>
+              <SheetDescription className="mt-2 text-lg text-muted-foreground">
+                Ready for a lyric sheet, a lesson handout or a setlist.
+              </SheetDescription>
+            </SheetHeader>
+
+            <ChordDiagram
+              chordName={chordName}
+              nameField={
+                <ChordNameField
+                  customName={customName}
+                  detectedName={detectedName}
+                  onCustomNameChange={handleCustomNameChange}
+                  onShowNameChange={setShowName}
+                  onUseCustomChange={handleUseCustomToggle}
+                  showName={showName}
+                  useCustom={useCustom}
+                />
               }
-              onFingerChange={handleFingerChange}
-              onStringChange={handleStringChange}
-              stringNames={stringNames}
-              strings={fretboardStrings}
-              strum={strum}
-              visibleFrets={21}
+              showName={showName}
+              stringNames={stringNamesLowFirst}
+              strings={strings}
             />
           </div>
-
-          <SavedChords
-            activeId={activeSavedId}
-            chords={savedChords}
-            className="mb-5"
-            currentName={saveName}
-            onClear={handleClearSaved}
-            onRemove={handleRemoveSaved}
-            onSave={handleSaveChord}
-            onSelect={handleSavedSelect}
-          />
-
-          <FretboardLegend />
-        </div>
-      </section>
-
-      {/* The diagram */}
-      <section
-        aria-labelledby="diagram-heading"
-        className="container mx-auto px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
-      >
-        <div className="mb-8 max-w-xl">
-          <h2
-            className="font-display text-3xl font-bold tracking-tight sm:text-4xl"
-            id="diagram-heading"
-          >
-            Your chord diagram
-          </h2>
-          <p className="mt-2 text-lg text-muted-foreground">
-            Ready for a lyric sheet, a lesson handout or a setlist.
-          </p>
-        </div>
-
-        <ChordDiagram
-          chordName={chordName}
-          nameField={
-            <ChordNameField
-              customName={customName}
-              detectedName={detectedName}
-              onCustomNameChange={handleCustomNameChange}
-              onShowNameChange={setShowName}
-              onUseCustomChange={handleUseCustomToggle}
-              showName={showName}
-              useCustom={useCustom}
-            />
-          }
-          showName={showName}
-          stringNames={stringNamesLowFirst}
-          strings={strings}
-        />
-      </section>
+        </SheetContent>
+      </Sheet>
 
       <ZenMode
         activeSavedId={activeSavedId}
@@ -667,6 +984,9 @@ export function ChordDesigner() {
 }
 
 interface ChordHeadingProps {
+  className?: string;
+  /** Line the frets and notes up with the right edge */
+  isRightAligned?: boolean;
   name: string;
   strings: StringState[];
   /** Sounding notes, low string first */
@@ -680,6 +1000,8 @@ interface ChordHeadingProps {
 
 /** The chord name set large, with its fret pattern and sounding notes. */
 function ChordHeading({
+  className,
+  isRightAligned = false,
   name,
   strings,
   notes,
@@ -691,44 +1013,47 @@ function ChordHeading({
   const { root, rest } = splitChordName(name);
 
   return (
-    <div className="min-w-0">
-      {/* The suggestion shares the title's line, so it never pushes anything down */}
-      <div className="flex items-center gap-3 sm:gap-5">
-        {/* One line always: longer names step down in size instead of wrapping */}
-        <p
-          aria-live="polite"
-          className={cn(
-            'shrink-0 font-display leading-none font-extrabold tracking-tighter whitespace-nowrap',
-            name.length <= 4
-              ? 'text-[clamp(3.25rem,9vw,6.5rem)]'
-              : name.length <= 7
-                ? 'text-[clamp(2.75rem,8vw,5.75rem)]'
-                : 'text-[clamp(2.25rem,6.5vw,4.75rem)]'
-          )}
-        >
-          {name ? (
-            <>
-              <span className="sr-only">Chord: </span>
-              {root}
-              {rest && <span className="text-[0.58em]">{rest}</span>}
-            </>
-          ) : (
-            // No chord to name yet, so the placeholder stays in the background
-            <span className="opacity-30">{isBlank ? 'Chord' : 'Custom'}</span>
-          )}
-        </p>
-      </div>
+    <div className={cn('min-w-0', className)}>
+      {/* One line always: longer names step down in size instead of wrapping */}
+      <p
+        aria-live="polite"
+        className={cn(
+          'font-display leading-none font-extrabold tracking-tighter whitespace-nowrap short:text-[1.75rem]!',
+          name.length <= 4
+            ? 'text-[clamp(2.5rem,6.5vw,5.5rem)]'
+            : name.length <= 7
+              ? 'text-[clamp(2.125rem,5.5vw,4.75rem)]'
+              : 'text-[clamp(1.75rem,4.5vw,4rem)]'
+        )}
+      >
+        {name ? (
+          <>
+            <span className="sr-only">Chord: </span>
+            {root}
+            {rest && <span className="text-[0.58em]">{rest}</span>}
+          </>
+        ) : (
+          // No chord to name yet, so the placeholder stays in the background
+          <span className="opacity-30">{isBlank ? 'Chord' : 'Custom'}</span>
+        )}
+      </p>
 
-      <dl className="mt-5 flex flex-wrap items-baseline gap-x-8 gap-y-1 text-lg">
+      {/* On a phone the two rows share one line, without their labels */}
+      <dl
+        className={cn(
+          'mt-1 flex flex-wrap items-center gap-x-4 text-base sm:mt-4 sm:gap-x-8 sm:text-lg short:mt-0! short:flex-nowrap short:gap-x-4! short:text-base!',
+          isRightAligned && 'justify-end short:justify-start'
+        )}
+      >
         <div className="flex items-baseline gap-3">
-          <dt className="text-sm text-stage-muted">Frets</dt>
+          <dt className="text-sm text-stage-muted max-sm:sr-only short:sr-only">Frets</dt>
           <dd className="font-semibold tracking-[0.18em] tabular-nums">
             {frets.join('')}
           </dd>
         </div>
         <div className="flex items-baseline gap-3">
           {/* The label itself strums the open strings, to hear the tuning */}
-          <dt>
+          <dt className="max-sm:sr-only short:sr-only">
             <button
               className="-mx-1.5 cursor-pointer rounded-full px-1.5 py-0.5 text-sm text-stage-muted underline decoration-stage-muted/40 decoration-dotted underline-offset-4 transition-colors outline-none hover:text-stage-foreground focus-visible:ring-2 focus-visible:ring-stage-foreground"
               onClick={onPlayOpen}
@@ -739,11 +1064,11 @@ function ChordHeading({
             </button>
           </dt>
           {/* Each note plays its string on its own */}
-          <dd className="-mx-1.5 flex font-semibold">
+          <dd className="-mx-1.5 flex font-semibold short:max-[44rem]:hidden">
             {notes.map((note, index) =>
               note === null ? (
                 <span
-                  className="flex h-8 min-w-7 items-center justify-center text-stage-muted/60"
+                  className="flex h-8 min-w-6 items-center justify-center text-stage-muted/60 sm:min-w-7"
                   key={index}
                 >
                   <span aria-hidden="true">×</span>
@@ -751,8 +1076,8 @@ function ChordHeading({
                 </span>
               ) : (
                 <button
-                  aria-label={`Play ${note}, string ${6 - index}`}
-                  className="flex h-8 min-w-7 cursor-pointer items-center justify-center rounded-full px-1.5 transition-colors outline-none hover:bg-stage-raised/70 focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-raised pointer-coarse:h-10 pointer-coarse:min-w-9"
+                  aria-label={`Play ${note}, string ${notes.length - index}`}
+                  className="flex h-8 min-w-6 cursor-pointer items-center justify-center rounded-full px-1 transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-(--glass-hover) sm:min-w-7 sm:px-1.5 sm:pointer-coarse:h-10 sm:pointer-coarse:min-w-9"
                   key={index}
                   onClick={() => onPlayNote(index)}
                   title={`Play ${note}`}
@@ -825,7 +1150,8 @@ function FingeringSuggestion({
     <div
       aria-hidden={!isVisible}
       className={cn(
-        'relative flex h-11 items-center gap-1 rounded-full bg-popover pr-1.5 text-popover-foreground shadow-[0_2px_4px_rgb(0_0_0/14%),0_12px_28px_-8px_rgb(0_0_0/40%)] ring-1 ring-black/5 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-y-1 starting:opacity-0',
+        glassPanel,
+        'relative flex h-11 items-center gap-1 rounded-full pr-1.5 text-popover-foreground transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none starting:translate-y-1 starting:opacity-0',
         !isVisible && 'pointer-events-none translate-y-1 opacity-0'
       )}
       onTransitionEnd={(e) => {
@@ -840,11 +1166,11 @@ function FingeringSuggestion({
       {/* Points down at the chord; the fretboard sets where */}
       <span
         aria-hidden="true"
-        className="absolute -bottom-1 left-(--arrow-x) size-2.5 -translate-x-1/2 rotate-45 rounded-[2px] bg-popover"
+        className="frost-panel absolute top-full left-(--arrow-x) h-1.5 w-3.5 -translate-x-1/2 [clip-path:polygon(0_0,100%_0,50%_100%)]"
       />
       <button
         aria-label={description}
-        className="group/callout relative flex h-full cursor-pointer items-center gap-2.5 rounded-full pl-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-97"
+        className="group/callout relative flex h-full cursor-pointer items-center gap-2.5 rounded-full pl-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onBlur={() => onPreviewChange(false)}
         onClick={onApply}
         onFocus={(e) => {
@@ -889,7 +1215,7 @@ function FingeringSuggestion({
       </button>
       <button
         aria-label="Dismiss the suggestion"
-        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground ring-[1.5px] ring-border transition-colors outline-none ring-inset hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:scale-95"
+        className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground ring-[1.5px] ring-border transition-colors outline-none ring-inset hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
         onClick={onDismiss}
         tabIndex={isVisible ? 0 : -1}
         title="Dismiss"
@@ -904,7 +1230,7 @@ function FingeringSuggestion({
 interface ToolbarIconButtonProps {
   icon: LucideIcon;
   label: string;
-  shortcut: string;
+  shortcut?: string;
   disabled?: boolean;
   onClick: () => void;
 }
@@ -919,10 +1245,11 @@ function ToolbarIconButton({
   return (
     <AndTooltip
       asChild
+      shortcut={shortcut}
       trigger={
         <button
           aria-label={label}
-          className="flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-stage-raised/60 focus-visible:ring-2 focus-visible:ring-stage-foreground disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent pointer-coarse:size-11"
+          className="flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent sm:pointer-coarse:size-11"
           disabled={disabled}
           onClick={onClick}
           type="button"
@@ -931,7 +1258,7 @@ function ToolbarIconButton({
         </button>
       }
     >
-      {label} ({shortcut})
+      {label}
     </AndTooltip>
   );
 }

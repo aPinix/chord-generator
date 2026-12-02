@@ -11,7 +11,11 @@ const FINGERS = [
 
 const SHORTCUTS = [
   { keys: 'Space', action: 'Strum' },
+  { keys: 'S', action: 'Strum slowly' },
   { keys: '1–9', action: 'Saved chords' },
+  { keys: 'I', action: 'Instrument' },
+  { keys: 'T', action: 'Tuning' },
+  { keys: 'D', action: 'Diagram' },
   { keys: '⌘F', action: 'Find a chord' },
   { keys: '⌘K', action: 'Browse' },
   { keys: '⌘Z', action: 'Undo' },

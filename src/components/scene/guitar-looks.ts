@@ -1,0 +1,95 @@
+import type { GuitarType } from '@/lib/chord-audio';
+
+/**
+ * Which instrument each sound is played on. Kept apart from the 3D code so
+ * the page can read it without loading three.js.
+ */
+
+export type GuitarKind = 'classical' | 'steel' | 'electric' | 'twelve' | 'bass';
+
+/** The room the guitar is shown in. Each is built in rooms.ts. */
+export type RoomSetting = 'sunroom' | 'cabin' | 'bedroom' | 'lounge' | 'garage';
+
+export interface GuitarLook {
+  kind: GuitarKind;
+  room: RoomSetting;
+  /** Electric and bass: the lacquer on the body */
+  body?: string;
+  /** Electric and bass: the pickguard */
+  guard?: string;
+  /** Bass only: four strings or five */
+  strings?: number;
+}
+
+const IVORY = '#f5f1e6';
+const BLACK = '#1b1b1d';
+const TORTOISE = '#4a2016';
+
+export const GUITAR_LOOKS: Record<GuitarType, GuitarLook> = {
+  // Nylon strings, slotted headstock, round soundhole
+  acoustic_guitar_nylon: { kind: 'classical', room: 'sunroom' },
+  // Dreadnought: bronze strings, pin bridge, tortoise pickguard
+  acoustic_guitar_steel: { kind: 'steel', room: 'cabin' },
+  // The electrics share one body and differ in their finish and their room
+  electric_guitar_jazz: {
+    kind: 'electric',
+    room: 'lounge',
+    body: '#e9c779',
+    guard: BLACK,
+  },
+  electric_guitar_clean: {
+    kind: 'electric',
+    room: 'bedroom',
+    body: '#e8344f',
+    guard: IVORY,
+  },
+  electric_guitar_muted: {
+    kind: 'electric',
+    room: 'bedroom',
+    body: '#8fbfe0',
+    guard: IVORY,
+  },
+  overdriven_guitar: {
+    kind: 'electric',
+    room: 'garage',
+    body: '#f08a2c',
+    guard: BLACK,
+  },
+  distortion_guitar: {
+    kind: 'electric',
+    room: 'garage',
+    body: '#1f1f22',
+    guard: TORTOISE,
+  },
+  guitar_harmonics: {
+    kind: 'electric',
+    room: 'bedroom',
+    body: '#f3efe4',
+    guard: TORTOISE,
+  },
+  // A dreadnought with twelve strings in six pairs, and a longer head for
+  // twelve tuners
+  acoustic_guitar_12: { kind: 'twelve', room: 'cabin' },
+  // Long neck, four fat strings, one split pickup: sunburst in the garage
+  electric_bass_finger: {
+    kind: 'bass',
+    room: 'garage',
+    body: '#c8511f',
+    guard: TORTOISE,
+    strings: 4,
+  },
+  // The five-string, in black, at home with the jazz players
+  electric_bass_5: {
+    kind: 'bass',
+    room: 'lounge',
+    body: '#16171a',
+    guard: IVORY,
+    strings: 5,
+  },
+};
+
+export const DEFAULT_GUITAR: GuitarType = 'acoustic_guitar_nylon';
+
+/** Two looks are the same instrument when this matches */
+export const lookKey = (look: GuitarLook) =>
+  `${look.kind}:${look.strings ?? ''}:${look.body ?? ''}:${look.guard ?? ''}`;

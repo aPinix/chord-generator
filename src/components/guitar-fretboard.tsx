@@ -4,7 +4,7 @@ import { XIcon } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/utils';
 import type { StringState } from '@/types/chord';
-import { STRING_NAMES, TOTAL_FRETS, TOTAL_STRINGS } from '@/types/chord';
+import { STRING_NAMES, TOTAL_FRETS } from '@/types/chord';
 
 const FINGER_NAMES = ['', 'index', 'middle', 'ring', 'pinky'] as const;
 
@@ -31,6 +31,8 @@ interface GuitarFretboardProps {
   strings: StringState[];
   onStringChange: (stringIndex: number, fret: number | 'X' | 0) => void;
   onFingerChange?: (stringIndex: number, finger: number | undefined) => void;
+  /** Fret and finger together, in one step */
+  onStringsChange?: (strings: StringState[]) => void;
   visibleFrets?: number;
   strum?: Strum | null;
   /** Open-string names, high string first. Defaults to standard tuning */
@@ -114,6 +116,7 @@ export function GuitarFretboard({
   strings,
   onStringChange,
   onFingerChange,
+  onStringsChange,
   visibleFrets = TOTAL_FRETS,
   strum,
   stringNames = STRING_NAMES,
@@ -132,7 +135,7 @@ export function GuitarFretboard({
 
   const handleToggleAll = useCallback(() => {
     const newValue = allUnfrettedMuted ? 0 : 'X';
-    for (let i = 0; i < TOTAL_STRINGS; i++) {
+    for (let i = 0; i < strings.length; i++) {
       const current = strings[i].fret;
       if (current === 0 || current === 'X') {
         onStringChange(i, newValue);
@@ -143,35 +146,37 @@ export function GuitarFretboard({
   const handleFretClick = useCallback(
     (stringIndex: number, fret: number, decrease: boolean = false) => {
       const currentState = strings[stringIndex];
-      if (currentState.fret === fret) {
-        // Position already active - cycle finger number
-        if (onFingerChange) {
-          const currentFinger = currentState.finger;
-          let nextFinger: number | undefined;
-
-          if (decrease) {
-            // Decrease: undefined → 4 → 3 → 2 → 1 → undefined
-            nextFinger = currentFinger
-              ? currentFinger <= 1
-                ? undefined
-                : currentFinger - 1
-              : 4;
-          } else {
-            // Increase: undefined → 1 → 2 → 3 → 4 → undefined
-            nextFinger = currentFinger
-              ? currentFinger >= 4
-                ? undefined
-                : currentFinger + 1
-              : 1;
-          }
-          onFingerChange(stringIndex, nextFinger);
-        }
-      } else {
-        // New position - set fret, no finger assigned initially
+      // Pressing the same fret goes round: nothing there, any finger, 1, 2,
+      // 3, 4, and back to nothing. `decrease` goes round the other way.
+      if (currentState.fret !== fret) {
         onStringChange(stringIndex, fret);
+        return;
       }
+      if (!onFingerChange) return;
+      const finger = currentState.finger;
+      if (decrease ? finger === undefined : finger === 4) {
+        // The end of the round: the finger comes off and the string is open
+        if (onStringsChange) {
+          onStringsChange(
+            strings.map((s, index) =>
+              index === stringIndex ? { fret: 0, finger: undefined } : s
+            )
+          );
+        } else {
+          onStringChange(stringIndex, 0);
+        }
+        return;
+      }
+      onFingerChange(
+        stringIndex,
+        decrease
+          ? finger === 1
+            ? undefined
+            : (finger ?? 1) - 1
+          : (finger ?? 0) + 1
+      );
     },
-    [strings, onStringChange, onFingerChange]
+    [strings, onStringChange, onFingerChange, onStringsChange]
   );
 
   const handleOpenMuteToggle = useCallback(
@@ -232,7 +237,7 @@ export function GuitarFretboard({
 
         <div className="flex">
           <div className="flex flex-col">
-            {Array.from({ length: TOTAL_STRINGS }).map((_, stringIndex) => {
+            {strings.map((_, stringIndex) => {
               const stringState = strings[stringIndex];
               const isOpen = stringState.fret === 0;
               const isMuted = stringState.fret === 'X';
@@ -363,7 +368,7 @@ export function GuitarFretboard({
                   )}
 
                   {/* One cell per string */}
-                  {Array.from({ length: TOTAL_STRINGS }).map(
+                  {strings.map(
                     (_, stringIndex) => {
                       const stringState = strings[stringIndex];
                       const isActive = stringState.fret === fretNum;
@@ -426,7 +431,7 @@ export function GuitarFretboard({
               {STRING_GAUGES.map((gauge, stringIndex) => {
                 const isMuted = strings[stringIndex].fret === 'X';
                 const strumDelay = strum
-                  ? (TOTAL_STRINGS - 1 - stringIndex) * strum.speed
+                  ? (strings.length - 1 - stringIndex) * strum.speed
                   : 0;
 
                 return (

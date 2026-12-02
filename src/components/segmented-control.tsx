@@ -19,7 +19,7 @@ export function SegmentedControl<T extends string>({
   return (
     <div
       aria-label={label}
-      className={cn('inline-flex rounded-full bg-muted p-1', className)}
+      className={cn('inline-flex rounded-full bg-foreground/8 p-1', className)}
       role="radiogroup"
     >
       {options.map((option) => {

@@ -297,11 +297,14 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
       const padding = 28; // Side padding (extra space for barre/dots and fret numbers)
       const topMargin = 24; // Space for X/O markers + top spacing
       const bottomMargin = 44; // Space for string names + chord name + bottom spacing
-      const diagramWidth = svgWidth - padding * 2;
       const diagramHeight = svgHeight - topMargin - bottomMargin;
-      const stringSpacing = diagramWidth / 5;
+      // Strings are as far apart as on a six-string diagram whatever the
+      // instrument: a bass's four simply make a narrower grid, centred
+      const stringCount = strings.length;
+      const stringSpacing = (svgWidth - padding * 2) / 5;
+      const diagramWidth = stringSpacing * (stringCount - 1);
       const fretSpacing = diagramHeight / 5;
-      const startX = padding;
+      const startX = (svgWidth - diagramWidth) / 2;
       const startY = topMargin;
       const dotRadius = 7;
 
@@ -319,7 +322,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         number,
         { fret: number; strings: number[] }[]
       > = new Map();
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < stringCount; i++) {
         const stringState = reversedStrings[i];
         if (
           typeof stringState.fret === 'number' &&
@@ -364,7 +367,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
               }
             }
             // Check strings above maxString (towards high E)
-            for (let s = maxString + 1; s < 6; s++) {
+            for (let s = maxString + 1; s < stringCount; s++) {
               const ss = reversedStrings[s];
               if (typeof ss.fret === 'number' && ss.fret > 0) {
                 maxString = s;
@@ -737,8 +740,9 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         ))}
 
         {/* Strings */}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
+        {strings.map((_, i) => (
           <line
+            // biome-ignore lint/suspicious/noArrayIndexKey: strings have no id but their place
             key={`string-${i}`}
             stroke={ink}
             strokeWidth={1.5}
@@ -965,9 +969,11 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
               </Setting>
 
               <Setting
+                // Short enough for one line under the label: a second line
+                // would make the row, and the whole sheet, taller for JPG
                 hint={
                   !hasBackground && downloadFormat === 'jpg'
-                    ? 'JPG has no transparency: white'
+                    ? 'White in a JPG'
                     : undefined
                 }
                 label="Colors"
@@ -1049,7 +1055,7 @@ function Setting({ label, hint, inline = false, children }: SettingProps) {
       <dt className="flex items-baseline justify-between gap-3 text-sm font-medium sm:block">
         {label}
         {hint && (
-          <span className="text-xs font-normal text-muted-foreground tabular-nums sm:block">
+          <span className="text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums sm:block">
             {hint}
           </span>
         )}

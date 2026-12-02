@@ -3,6 +3,18 @@
 @import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
+/* A phone on its side: the neck fills the height, so everything else packs
+   into the header and the dock. */
+@custom-variant short (@media (max-height: 34rem) and (min-aspect-ratio: 4/5));
+/* Either kind of small screen: dock labels give way to their icons */
+@custom-variant compact {
+  @media (width < 40rem) {
+    @slot;
+  }
+  @media (max-height: 34rem) and (min-aspect-ratio: 4/5) {
+    @slot;
+  }
+}
 
 /* --------------------------------------------------
 /* #THEME VARS SETUP
@@ -48,6 +60,7 @@
   --color-stage-edge: var(--stage-edge);
   --color-stage-raised: var(--stage-raised);
   --color-pick: var(--pick);
+  --color-retuned: var(--retuned);
   --color-bone: var(--bone);
 
   /* colors: sidebar */
@@ -142,6 +155,7 @@
   --stage-edge: #a3cfbd;
   --stage-raised: #ffffff;
   --pick: #f43f5e; /* the logo's plectrum */
+  --retuned: #c2410c; /* a string moved off standard tuning */
   --bone: #f3eddd;
 
   /* fingers, in both themes; every numeral is white */
@@ -192,6 +206,8 @@
 }
 
 .dark {
+  --retuned: #fb923c;
+
   /* colors: app */
   --background: #0c1210;
   --foreground: #ecf2ee;
@@ -384,6 +400,123 @@
     var(--strum-delay, 0ms) both;
 }
 
+/* The Diagram button drawing the eye for a moment, the way an icon in the
+   macOS Dock asks for attention: it jumps, lands and jumps again, each time
+   a little lower, while a band of light runs across it twice and a glow in
+   the pick's colour comes and goes around it. */
+.nudge {
+  position: relative;
+  /* Keeps the band of light inside the button's rounded shape */
+  overflow: clip;
+}
+
+.nudge[data-nudging] {
+  animation:
+    nudge-jump 1.9s both,
+    nudge-glow 1.9s ease-in-out both;
+}
+
+.nudge[data-nudging]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  /* White alone is lost on the light glass: the band wears the pick's
+     colour either side of its bright middle */
+  background: linear-gradient(
+    105deg,
+    transparent 26%,
+    color-mix(in srgb, var(--pick) 60%, transparent) 41%,
+    rgb(255 255 255 / 95%) 50%,
+    color-mix(in srgb, var(--pick) 60%, transparent) 59%,
+    transparent 74%
+  );
+  translate: -110% 0;
+  animation: nudge-shine 0.8s ease-in-out 0.1s 2 both;
+}
+
+/* Each keyframe's easing covers the stretch that follows it: quick off the
+   ground and slowing to the top, then gathering speed on the way down */
+@keyframes nudge-jump {
+  0% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  16% {
+    translate: 0 -28px;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  32% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  46% {
+    translate: 0 -18px;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  60% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  71% {
+    translate: 0 -9px;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  82% {
+    translate: 0 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  89% {
+    translate: 0 -3px;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
+  }
+  96%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes nudge-shine {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
+  }
+}
+
+/* The glass keeps its own shadow underneath throughout */
+@keyframes nudge-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 12px 28px -16px rgb(0 0 0 / 40%),
+      0 0 0 0 color-mix(in srgb, var(--pick) 0%, transparent),
+      0 0 0 0 color-mix(in srgb, var(--pick) 0%, transparent);
+  }
+  18%,
+  72% {
+    box-shadow:
+      0 12px 28px -16px rgb(0 0 0 / 40%),
+      0 0 0 2px color-mix(in srgb, var(--pick) 85%, transparent),
+      0 0 26px 4px color-mix(in srgb, var(--pick) 55%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nudge[data-nudging] {
+    animation: none;
+    /* No movement: a ring that is simply there for a moment */
+    box-shadow:
+      0 12px 28px -16px rgb(0 0 0 / 40%),
+      0 0 0 2px color-mix(in srgb, var(--pick) 70%, transparent);
+  }
+
+  .nudge[data-nudging]::after {
+    content: none;
+  }
+}
+
 @keyframes fb-vibrate {
   0% {
     transform: translateY(-50%) scaleY(1);
@@ -490,9 +623,10 @@
   }
 }
 
-/* the cutting mat behind the diagram preview */
+/* the cutting mat behind the diagram preview: a tint, so the sheet's glass
+   carries on through it */
 .preview-mat {
-  background-color: var(--muted);
+  background-color: color-mix(in srgb, var(--foreground), transparent 93%);
   background-image: radial-gradient(
     color-mix(in srgb, var(--foreground), transparent 86%) 1px,
     transparent 1px
@@ -567,5 +701,183 @@
 @media (prefers-reduced-motion: reduce) {
   .zen-pick {
     transition: opacity 150ms ease-out;
+  }
+}
+
+/* --------------------------------------------------
+/* #SCENE
+/* The guitar hangs in a bedroom drawn by three.js. The interface floats
+/* over it as glass, so the room shows through.
+/* -------------------------------------------------- */
+
+html:has(.scene) {
+  /* The scene is the whole page: nothing behind it to bounce to, and nothing
+     to scroll. A scrollbar that came and went would resize the scene. */
+  overscroll-behavior: none;
+  overflow: hidden;
+}
+
+.scene {
+  /* Shown until the room has been drawn, in the room's own tones */
+  background:
+    radial-gradient(90% 70% at 68% 34%, #f3f6ea 0%, transparent 60%),
+    radial-gradient(120% 90% at 50% 50%, #c9e6da 0%, #a9d2c1 100%);
+
+  --glass: rgb(255 255 255 / 46%);
+  --scrim: rgb(255 255 255 / 38%);
+  /* The outline round the fret numbers */
+  --number-edge: rgb(255 255 255 / 55%);
+  --glass-hover: rgb(16 37 30 / 9%);
+  /* A glass button of its own, pointed at and pressed */
+  --glass-lit: rgb(255 255 255 / 66%);
+  --glass-pressed: rgb(226 236 230 / 72%);
+  /* Outlines and raised fills, retuned to sit on a picture */
+  --stage-edge: rgb(16 37 30 / 16%);
+}
+
+.dark .scene {
+  background:
+    radial-gradient(60% 50% at 30% 62%, #4a3320 0%, transparent 70%),
+    radial-gradient(120% 90% at 50% 45%, #153a2e 0%, #0b1f18 60%, #06120e 100%);
+
+  --glass: rgb(8 24 19 / 50%);
+  --scrim: rgb(0 0 0 / 50%);
+  --number-edge: rgb(4 12 9 / 50%);
+  --glass-hover: rgb(255 255 255 / 12%);
+  --glass-lit: rgb(46 66 58 / 58%);
+  --glass-pressed: rgb(70 92 82 / 62%);
+  --stage-edge: rgb(255 255 255 / 16%);
+  --stage-raised: rgb(255 255 255 / 20%);
+}
+
+/* Frosted glass. In an ordinary browser it is a live `backdrop-filter`
+   under a tint. A browser that mishandles those blurred layers (lib/frost.ts
+   says which, and marks the page `data-glass="frost"`) gets a stand-in:
+   each surface paints a blurred copy of the scene (`--frost`) as its own
+   background, shifted by `--frost-x` and `--frost-y` so it lines up with the
+   scene behind it. `--frost-under` is the copy before, a backstop while a
+   new one loads. Outside that mode the copies are never set, and only the
+   tint is painted. */
+@utility glass {
+  background:
+    linear-gradient(var(--glass), var(--glass)),
+    var(--frost, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw 100dvh
+      no-repeat,
+    var(--frost-under, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw
+      100dvh no-repeat;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: 0 12px 28px -16px rgb(0 0 0 / 40%);
+}
+
+/* The same glass for whatever opens over the scene: menus, panels, dialogs */
+@utility frost-panel {
+  background:
+    linear-gradient(var(--frost-tint), var(--frost-tint)),
+    var(--frost, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw 100dvh
+      no-repeat,
+    var(--frost-under, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw
+      100dvh no-repeat;
+  -webkit-backdrop-filter: var(--panel-blur);
+  backdrop-filter: var(--panel-blur);
+}
+
+/* The dimmed, out-of-focus page behind a dialog. The blur eases in with the
+   dimming: fading the whole layer instead would leave the blur at full
+   strength from its first frame, and the page would snap out of focus. */
+@utility frost-veil {
+  background-color: var(--frost-dim);
+  -webkit-backdrop-filter: blur(var(--veil-blur));
+  backdrop-filter: blur(var(--veil-blur));
+  transition:
+    background-color 300ms ease-out,
+    -webkit-backdrop-filter 300ms ease-out,
+    backdrop-filter 300ms ease-out;
+
+  &[data-starting-style],
+  &[data-ending-style] {
+    background-color: transparent;
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+  }
+  &[data-ending-style] {
+    transition-duration: 200ms;
+  }
+
+  /* The stand-in is a picture, so it can simply fade */
+  :root[data-glass='frost'] & {
+    background:
+      linear-gradient(var(--frost-dim), var(--frost-dim)),
+      var(--frost, none) 0 0 / 100vw 100dvh no-repeat,
+      var(--frost-under, none) 0 0 / 100vw 100dvh no-repeat;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    transition: opacity 300ms ease-out;
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+    }
+    &[data-ending-style] {
+      transition-duration: 200ms;
+    }
+  }
+}
+
+:root {
+  --frost-tint: color-mix(in srgb, var(--popover) 68%, transparent);
+  --frost-dim: rgb(0 0 0 / 45%);
+  --glass-blur: blur(18px) saturate(1.6);
+  --panel-blur: blur(40px) saturate(1.5);
+  --veil-blur: 12px;
+}
+.dark {
+  --frost-dim: rgb(0 0 0 / 58%);
+}
+:root[data-glass='frost'] {
+  --glass-blur: none;
+  --panel-blur: none;
+}
+
+/* A soft shade behind the chord strip and the dock. Rooms have lamps and
+   fires in them, and the controls should stay readable over any of them. */
+.scene .hud::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: -1;
+  height: 13rem;
+  background: linear-gradient(to top, var(--scrim), transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 800ms ease-out;
+}
+.scene[data-ready] .hud::before {
+  opacity: 1;
+}
+
+/* The interface arrives after the guitar, one piece after another.
+   `--i` sets the order; `--from` the direction it drifts in from. */
+.scene .hud-item {
+  opacity: 0;
+  translate: 0 var(--from, 10px);
+  transition:
+    opacity 600ms ease-out,
+    translate 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+.scene[data-ready] .hud-item {
+  opacity: 1;
+  /* `none`, not `0 0`: once arrived, a piece of the interface is no longer
+     a transformed layer. Blurred glass inside one is prone to flashing. */
+  translate: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene .hud-item {
+    translate: none;
+    transition: opacity 200ms ease-out;
+    transition-delay: 0ms;
   }
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { PlayIcon } from 'lucide-react';
+import { useHotkey } from '@/hooks/use-hotkey';
+import { AndTooltip } from './and/and-tooltip';
 
 export const STRUM_SPEED = { normal: 50, slow: 200 } as const;
 
@@ -9,26 +11,38 @@ interface ChordPlayerProps {
   onStrum: (speed: number) => void;
 }
 
+/** Pressed buttons here change colour rather than shrink. */
 export function ChordPlayer({ onStrum }: ChordPlayerProps) {
+  // Space strums; S is the same strum taken slowly
+  useHotkey('s', () => onStrum(STRUM_SPEED.slow));
+
   return (
     <>
       <button
-        className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-5 pl-4 text-sm font-semibold text-stage transition-transform outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-stage active:scale-97 pointer-coarse:h-11"
+        className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-4.5 pl-3.5 text-sm font-semibold text-stage transition-colors outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-transparent active:bg-stage-foreground/80 sm:pointer-coarse:h-11"
         onClick={() => onStrum(STRUM_SPEED.normal)}
         type="button"
       >
         <PlayIcon className="size-4 fill-current" strokeWidth={2} />
         Strum
       </button>
-      <button
-        aria-label="Strum slowly"
-        className="h-10 shrink-0 cursor-pointer rounded-full px-4 text-sm font-medium text-stage-foreground ring-1 ring-stage-edge transition-colors outline-none hover:bg-stage-raised/60 focus-visible:ring-2 focus-visible:ring-stage-foreground active:scale-97 pointer-coarse:h-11"
-        onClick={() => onStrum(STRUM_SPEED.slow)}
-        type="button"
+      <AndTooltip
+        asChild
+        shortcut="S"
+        trigger={
+          <button
+            aria-keyshortcuts="S"
+            aria-label="Strum slowly"
+            className="h-10 shrink-0 cursor-pointer rounded-full px-3.5 text-sm font-medium text-stage-foreground transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 sm:pointer-coarse:h-11"
+            onClick={() => onStrum(STRUM_SPEED.slow)}
+            type="button"
+          >
+            Slow
+          </button>
+        }
       >
-        <span className="sm:hidden">Slow</span>
-        <span className="max-sm:hidden">Strum slowly</span>
-      </button>
+        Strum slowly
+      </AndTooltip>
     </>
   );
 }

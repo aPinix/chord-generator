@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Flow_Block, Geist_Mono, Inter } from 'next/font/google';
 import Script from 'next/script';
-import { Footer } from '@/components/layout/footer';
 import { ThemeColorMeta } from '@/components/theme/theme-color-meta';
 import { ThemeNameScript } from '@/components/theme/theme-name-script';
 import { Toaster } from '@/components/ui/sonner';
@@ -15,8 +14,8 @@ import {
   APP_URL,
 } from '@/config/variables.config';
 import { DEBUG_REACT_SCAN } from '@/config/variables-const.config';
+import { FROST_SCRIPT } from '@/lib/frost';
 import '../styles/globals.css';
-import { Header } from '@/components/layout/header';
 
 // One family for the interface and the headings. To give headings their own
 // face, load it here with `variable: '--font-family-display'`.
@@ -93,6 +92,12 @@ export default function RootLayout({
       <head>
         {/* use this script to inject the theme accent color */}
         <ThemeNameScript />
+        {/* Before the first paint: which kind of glass this browser gets */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string of our own
+          dangerouslySetInnerHTML={{ __html: FROST_SCRIPT }}
+          id="frost-script"
+        />
         {DEBUG_REACT_SCAN && (
           <Script
             crossOrigin="anonymous"
@@ -106,11 +111,9 @@ export default function RootLayout({
       >
         <Providers>
           <ThemeColorMeta />
-          <Header />
           <main className="flex flex-1 flex-col overflow-x-clip">
             {children}
           </main>
-          <Footer />
           <Toaster position="bottom-center" />
         </Providers>
       </body>

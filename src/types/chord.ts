@@ -41,4 +41,3 @@ export const STRING_NAMES = ['E', 'B', 'G', 'D', 'A', 'E'] as const;
 export const STRING_NAMES_LOW_TO_HIGH = ['E', 'A', 'D', 'G', 'B', 'E'] as const;
 
 export const TOTAL_FRETS = 21;
-export const TOTAL_STRINGS = 6;

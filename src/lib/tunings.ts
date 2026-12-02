@@ -1,12 +1,8 @@
-/** A tuning is six open-string MIDI notes, from the low (6th) string to the high (1st). */
-export type TuningNotes = readonly [
-  number,
-  number,
-  number,
-  number,
-  number,
-  number,
-];
+/**
+ * A tuning is the open-string MIDI notes, from the lowest string to the
+ * highest: six for a guitar, four or five for a bass.
+ */
+export type TuningNotes = readonly number[];
 
 export interface TuningPreset {
   id: string;
@@ -44,6 +40,39 @@ export const TUNING_PRESETS: readonly TuningPreset[] = [
     notes: [38, 43, 48, 53, 57, 62],
   },
   { id: 'drop-c', name: 'Drop C', notes: [36, 43, 48, 53, 57, 62] },
+];
+
+/** A bass sits an octave below the guitar's four low strings */
+export const BASS_TUNING: TuningNotes = [28, 33, 38, 43];
+/** A five-string adds a low B */
+export const BASS5_TUNING: TuningNotes = [23, 28, 33, 38, 43];
+
+export const BASS_TUNING_PRESETS: readonly TuningPreset[] = [
+  { id: 'standard', name: 'Standard', notes: BASS_TUNING },
+  { id: 'drop-d', name: 'Drop D', notes: [26, 33, 38, 43] },
+  {
+    id: 'half-step-down',
+    name: 'Half step down',
+    notes: [27, 32, 37, 42],
+    flats: true,
+  },
+  { id: 'whole-step-down', name: 'Whole step down', notes: [26, 31, 36, 41] },
+  { id: 'drop-c', name: 'Drop C', notes: [24, 31, 36, 41] },
+  { id: 'bead', name: 'BEAD', notes: [23, 28, 33, 38] },
+  { id: 'tenor', name: 'Tenor', notes: [33, 38, 43, 48] },
+];
+
+export const BASS5_TUNING_PRESETS: readonly TuningPreset[] = [
+  { id: 'standard', name: 'Standard', notes: BASS5_TUNING },
+  { id: 'high-c', name: 'High C', notes: [28, 33, 38, 43, 48] },
+  { id: 'drop-a', name: 'Drop A', notes: [21, 28, 33, 38, 43] },
+  {
+    id: 'half-step-down',
+    name: 'Half step down',
+    notes: [22, 27, 32, 37, 42],
+    flats: true,
+  },
+  { id: 'whole-step-down', name: 'Whole step down', notes: [21, 26, 31, 36, 41] },
 ];
 
 /** How far a string may be retuned from standard, in semitones */
@@ -88,26 +117,33 @@ export function isSameTuning(a: readonly number[], b: readonly number[]) {
   return a.length === b.length && a.every((note, i) => note === b[i]);
 }
 
-/** The preset matching these notes, if any */
+/** The preset matching these notes, if any, among an instrument's own */
 export function findTuningPreset(
-  notes: readonly number[]
+  notes: readonly number[],
+  presets: readonly TuningPreset[] = TUNING_PRESETS
 ): TuningPreset | undefined {
-  return TUNING_PRESETS.find((preset) => isSameTuning(preset.notes, notes));
+  return presets.find((preset) => isSameTuning(preset.notes, notes));
 }
 
-export function isStandardTuning(notes: readonly number[]) {
-  return isSameTuning(notes, STANDARD_TUNING);
+/** `standard` is the instrument's own standard tuning; a guitar's by default */
+export function isStandardTuning(
+  notes: readonly number[],
+  standard: TuningNotes = STANDARD_TUNING
+) {
+  return isSameTuning(notes, standard);
 }
 
-export function isValidTuning(value: unknown): value is TuningNotes {
-  return (
+/** A check that a stored value is a tuning this instrument can take */
+export const isValidTuningFor =
+  (standard: TuningNotes) =>
+  (value: unknown): value is TuningNotes =>
     Array.isArray(value) &&
-    value.length === 6 &&
+    value.length === standard.length &&
     value.every(
       (note, i) =>
         Number.isInteger(note) &&
-        note >= STANDARD_TUNING[i] + TUNING_RANGE.down &&
-        note <= STANDARD_TUNING[i] + TUNING_RANGE.up
-    )
-  );
-}
+        note >= standard[i] + TUNING_RANGE.down &&
+        note <= standard[i] + TUNING_RANGE.up
+    );
+
+export const isValidTuning = isValidTuningFor(STANDARD_TUNING);

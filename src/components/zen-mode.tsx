@@ -8,11 +8,16 @@ import { splitChordName } from '@/lib/notes';
 import { cn } from '@/lib/utils';
 import type { SavedChord, StringState } from '@/types/chord';
 import { PickIcon } from './pick-icon';
-import { SAVED_CHORD_HOTKEYS } from './saved-chords';
+import { SAVED_CHORD_HOTKEYS } from './chord-strip';
 
-// String gauges in px, low string first. The three lowest are wound.
-const GAUGES = [6, 5, 4, 3.25, 2.75, 2.25] as const;
-const WOUND_COUNT = 3;
+// String gauges in px, low string first, and how many of the lowest are
+// wound: three on a guitar, every one on a bass
+const STRING_SETS: Record<number, { gauges: readonly number[]; wound: number }> =
+  {
+    6: { gauges: [6, 5, 4, 3.25, 2.75, 2.25], wound: 3 },
+    5: { gauges: [9, 7.75, 6.5, 5.5, 4.5], wound: 5 },
+    4: { gauges: [7.75, 6.5, 5.5, 4.5], wound: 4 },
+  };
 
 // How close a press must land to a string to pluck it without moving
 const PLUCK_REACH = 8;
@@ -37,8 +42,7 @@ interface ZenModeProps {
 /**
  * A full-screen strumming surface. The pick follows the pointer and only
  * sounds the strings while it is held down, so you can lift it between
- * strokes. Strings are laid out as you see them looking down at a guitar:
- * the low string on top.
+ * strokes. Strings are laid out as on the fretboard: the high string on top.
  */
 export function ZenMode({
   open,
@@ -57,7 +61,10 @@ export function ZenMode({
   // Where each pressed pointer was last seen, to find the strings it crossed
   const pointers = useRef(new Map<number, { y: number; time: number }>());
 
-  // Bumped on every pluck to restart that string's vibration
+  const { gauges, wound } = STRING_SETS[strings.length] ?? STRING_SETS[6];
+
+  // Bumped on every pluck to restart that string's vibration. Six covers
+  // every instrument; a bass uses the first four or five.
   const [plucks, setPlucks] = useState<number[]>(() => Array(6).fill(0));
   const [hasPlayed, setHasPlayed] = useState(false);
 
@@ -101,13 +108,13 @@ export function ZenMode({
   /** Strum every string in one stroke. */
   const strum = useCallback(
     (direction: 'down' | 'up') => {
-      const order =
-        direction === 'down' ? [0, 1, 2, 3, 4, 5] : [5, 4, 3, 2, 1, 0];
+      const order = frets.map((_, index) => index);
+      if (direction === 'up') order.reverse();
       order.forEach((index, step) => {
         pluck(index, 0.8, step * 0.03);
       });
     },
-    [pluck]
+    [pluck, frets]
   );
 
   const stringPositions = () =>
@@ -229,6 +236,7 @@ export function ZenMode({
       <Dialog.Portal>
         <Dialog.Popup
           className="zen-stage fixed inset-0 z-50 flex flex-col overflow-hidden outline-none select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] data-open:animate-in data-open:duration-300 data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          data-covers-scene=""
           onKeyDown={handleKeyDown}
         >
           <Dialog.Title className="sr-only">Zen mode</Dialog.Title>
@@ -265,7 +273,9 @@ export function ZenMode({
             </p>
 
             <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 flex-col">
-              {GAUGES.map((gauge, index) => {
+              {/* Top to bottom is high string to low, as on the fretboard */}
+              {[...gauges.keys()].reverse().map((index) => {
+                const gauge = gauges[index];
                 const note = notes[index];
                 return (
                   <div
@@ -286,7 +296,7 @@ export function ZenMode({
                       className="fb-string zen-string top-1/2"
                       data-muted={note === null ? '' : undefined}
                       data-strum={plucks[index] > 0 ? '' : undefined}
-                      data-wound={index < WOUND_COUNT ? '' : undefined}
+                      data-wound={index < wound ? '' : undefined}
                       // A new pluck remounts the string so it vibrates again
                       key={plucks[index]}
                       ref={(element) => {

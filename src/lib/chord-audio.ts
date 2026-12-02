@@ -33,12 +33,33 @@ export const GUITAR_TYPES = {
   overdriven_guitar: 'Overdriven',
   distortion_guitar: 'Distortion',
   guitar_harmonics: 'Harmonics',
+  acoustic_guitar_12: '12-String Acoustic',
+  electric_bass_finger: 'Bass',
+  electric_bass_5: '5-String Bass',
 } as const;
 
 export type GuitarType = keyof typeof GUITAR_TYPES;
 
+// Most sounds are a set of samples of their own. These borrow another's:
+// a twelve-string is a steel-string doubled, and both basses are one bass.
+const SAMPLES: Partial<Record<GuitarType, string>> = {
+  acoustic_guitar_12: 'acoustic_guitar_steel',
+  electric_bass_5: 'electric_bass_finger',
+};
+
+// A twelve-string has two strings to each course. From the low string up:
+// the four low courses add a string an octave above, the top two a second
+// string at the same pitch.
+const TWELVE_STRING_PAIRS = [12, 12, 12, 12, 0, 0];
+
+/** How far above each string its partner sounds, or null for single strings */
+function getPairs(): readonly number[] | null {
+  return currentGuitarType === 'acoustic_guitar_12' ? TWELVE_STRING_PAIRS : null;
+}
+
 // Soundfont base URL
-const SOUNDFONT_BASE = 'https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM';
+// MusyngKite is the fuller-sounding of the two sets this host carries
+const SOUNDFONT_BASE = 'https://gleitz.github.io/midi-js-soundfonts/MusyngKite';
 
 // Current guitar type (default: nylon acoustic)
 let currentGuitarType: GuitarType = 'acoustic_guitar_nylon';
@@ -72,7 +93,7 @@ export function setGuitarType(type: GuitarType): void {
 }
 
 function getSoundfontUrl(): string {
-  return `${SOUNDFONT_BASE}/${currentGuitarType}-mp3`;
+  return `${SOUNDFONT_BASE}/${SAMPLES[currentGuitarType] ?? currentGuitarType}-mp3`;
 }
 
 // Cache for loaded audio buffers
@@ -127,32 +148,6 @@ async function loadNote(
   return loadPromise;
 }
 
-// Play a single note from the soundfont
-async function playNote(
-  ctx: AudioContext,
-  midiNote: number,
-  startTime: number,
-  duration: number = 2
-): Promise<void> {
-  const noteName = midiToNoteName(midiNote);
-  const buffer = await loadNote(noteName, ctx);
-
-  if (!buffer) return;
-
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-
-  const gainNode = ctx.createGain();
-  gainNode.gain.setValueAtTime(0.7, startTime);
-  gainNode.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
-
-  source.connect(gainNode);
-  gainNode.connect(ctx.destination);
-
-  source.start(startTime);
-  source.stop(startTime + duration);
-}
-
 export type StringFret = number | 'X' | 0;
 
 export interface PlayChordOptions {
@@ -176,7 +171,7 @@ export async function preloadGuitarSounds(): Promise<void> {
   const ctx = getAudioContext();
   // Preload notes from fret 0-12 for all strings
   const notesToLoad: string[] = [];
-  for (let string = 0; string < 6; string++) {
+  for (let string = 0; string < openStringMidi.length; string++) {
     for (let fret = 0; fret <= 12; fret++) {
       const midi = getMidiNote(string, fret);
       notesToLoad.push(midiToNoteName(midi));
@@ -187,12 +182,140 @@ export async function preloadGuitarSounds(): Promise<void> {
   await Promise.all(uniqueNotes.map((note) => loadNote(note, ctx)));
 }
 
+// Everything plays through one chain: a touch of room, then a compressor so
+// six strings together stay clean instead of clipping.
+let output: AudioNode | null = null;
+
+/** A short, dark burst of decaying noise: the sound of a small room */
+function roomImpulse(ctx: AudioContext): AudioBuffer {
+  const seconds = 1.1;
+  const length = Math.floor(ctx.sampleRate * seconds);
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel);
+    let smoothed = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      // Smoothing the noise takes the hiss off the top of the reverb
+      smoothed += (Math.random() * 2 - 1 - smoothed) * 0.35;
+      data[i] = smoothed * (1 - t) ** 3.2;
+    }
+  }
+  return impulse;
+}
+
+function getOutput(ctx: AudioContext): AudioNode {
+  if (output) return output;
+
+  const input = ctx.createGain();
+  input.gain.value = 0.6;
+
+  const reverb = ctx.createConvolver();
+  reverb.buffer = roomImpulse(ctx);
+  const wet = ctx.createGain();
+  wet.gain.value = 0.2;
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -16;
+  compressor.knee.value = 14;
+  compressor.ratio.value = 3;
+  compressor.attack.value = 0.004;
+  compressor.release.value = 0.25;
+
+  input.connect(compressor);
+  input.connect(reverb);
+  reverb.connect(wet);
+  wet.connect(compressor);
+  compressor.connect(ctx.destination);
+
+  output = input;
+  return input;
+}
+
+// One voice per string: a string can only sound one note, so plucking it
+// again cuts its previous note off, as it would on a real guitar. The second
+// string of a pair is kept under its own number.
+const PARTNER = 100;
+const stringVoices = new Map<
+  number,
+  { source: AudioBufferSourceNode; gain: GainNode }
+>();
+
+/** Sound one string. `velocity` runs from 0 to 1. */
+function startVoice(
+  ctx: AudioContext,
+  buffer: AudioBuffer,
+  stringIndex: number,
+  startTime: number,
+  velocity: number,
+  duration: number
+): AudioBufferSourceNode {
+  const previous = stringVoices.get(stringIndex);
+  if (previous) {
+    previous.gain.gain.cancelScheduledValues(startTime);
+    previous.gain.gain.setTargetAtTime(0, startTime, 0.012);
+    previous.source.stop(startTime + 0.1);
+  }
+
+  const level = Math.min(Math.max(velocity, 0.05), 1);
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  // A soft pluck is duller than a hard one, not just quieter
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 2400 + level * level * 13000;
+  tone.Q.value = 0.3;
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(level, startTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+  source.connect(tone);
+  tone.connect(gain);
+  gain.connect(getOutput(ctx));
+  source.start(startTime);
+  source.stop(startTime + duration);
+
+  stringVoices.set(stringIndex, { source, gain });
+  return source;
+}
+
+/**
+ * Sound the second string of a pair, where the instrument has pairs. It is
+ * struck a hair after its partner, a little softer, and never quite in tune
+ * with it: that shimmer is the sound of a twelve-string.
+ */
+function startPartner(
+  ctx: AudioContext,
+  stringIndex: number,
+  midiNote: number,
+  startTime: number,
+  velocity: number,
+  duration: number
+): void {
+  const above = getPairs()?.[stringIndex];
+  if (above === undefined) return;
+  loadNote(midiToNoteName(midiNote + above), ctx).then((buffer) => {
+    if (!buffer) return;
+    const voice = startVoice(
+      ctx,
+      buffer,
+      stringIndex + PARTNER,
+      Math.max(ctx.currentTime, startTime + 0.014),
+      velocity * 0.82,
+      duration
+    );
+    voice.detune.value = above === 0 ? 7 : -4;
+  });
+}
+
 // Play a chord given string/fret positions (low E to high E order)
 export function playChord(
   strings: StringFret[],
   options: PlayChordOptions = {}
 ): void {
-  const { strumSpeed = 50, duration = 2, tuning } = options;
+  const { strumSpeed = 50, duration = 3, tuning } = options;
   const ctx = getAudioContext();
 
   // Resume audio context if suspended (browser autoplay policy)
@@ -201,6 +324,7 @@ export function playChord(
   }
 
   const now = ctx.currentTime;
+  let struck = 0;
 
   // Play each string from low E (index 0) to high E (index 5)
   strings.forEach((fret, stringIndex) => {
@@ -208,8 +332,27 @@ export function playChord(
     if (fret === 'X') return;
 
     const midiNote = getMidiNote(stringIndex, fret as number, tuning);
-    const startTime = now + (stringIndex * strumSpeed) / 1000;
-    playNote(ctx, midiNote, startTime, duration);
+    // No hand strums evenly: the pick digs into the first strings a little
+    // harder, and the gaps between strings wander by a few milliseconds
+    const planned =
+      now +
+      (stringIndex * strumSpeed) / 1000 +
+      (Math.random() - 0.5) * 0.006;
+    const velocity = 0.82 - struck * 0.035 + (Math.random() - 0.5) * 0.12;
+    struck += 1;
+
+    loadNote(midiToNoteName(midiNote), ctx).then((buffer) => {
+      if (!buffer) return;
+      startVoice(
+        ctx,
+        buffer,
+        stringIndex,
+        Math.max(ctx.currentTime, planned),
+        velocity,
+        duration
+      );
+    });
+    startPartner(ctx, stringIndex, midiNote, planned, velocity, duration);
   });
 }
 
@@ -218,18 +361,16 @@ export function uiStringsToAudioStrings(uiStrings: StringFret[]): StringFret[] {
   return [...uiStrings].reverse();
 }
 
-// One voice per string: plucking a string again cuts off its previous note
-const stringVoices = new Map<
-  number,
-  { source: AudioBufferSourceNode; gain: GainNode }
->();
-
 /** Load the samples a chord needs, so the first pluck is not late. */
 export function preloadChord(strings: StringFret[]): void {
   const ctx = getAudioContext();
+  const pairs = getPairs();
   strings.forEach((fret, stringIndex) => {
     if (fret === 'X') return;
-    loadNote(midiToNoteName(getMidiNote(stringIndex, fret as number)), ctx);
+    const midiNote = getMidiNote(stringIndex, fret as number);
+    loadNote(midiToNoteName(midiNote), ctx);
+    const above = pairs?.[stringIndex];
+    if (above) loadNote(midiToNoteName(midiNote + above), ctx);
   });
 }
 
@@ -252,32 +393,17 @@ export async function pluckString(
   }
 
   const requestedAt = ctx.currentTime;
-  const buffer = await loadNote(
-    midiToNoteName(getMidiNote(stringIndex, fret as number)),
-    ctx
-  );
+  const midiNote = getMidiNote(stringIndex, fret as number);
+  startPartner(ctx, stringIndex, midiNote, requestedAt + delay, velocity, 3.5);
+  const buffer = await loadNote(midiToNoteName(midiNote), ctx);
   if (!buffer) return;
 
-  const startTime = Math.max(ctx.currentTime, requestedAt + delay);
-
-  const previous = stringVoices.get(stringIndex);
-  if (previous) {
-    previous.gain.gain.cancelScheduledValues(startTime);
-    previous.gain.gain.setTargetAtTime(0, startTime, 0.012);
-    previous.source.stop(startTime + 0.1);
-  }
-
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-
-  const gain = ctx.createGain();
-  gain.gain.setValueAtTime(Math.min(Math.max(velocity, 0.05), 1), startTime);
-  gain.gain.exponentialRampToValueAtTime(0.01, startTime + 3);
-
-  source.connect(gain);
-  gain.connect(ctx.destination);
-  source.start(startTime);
-  source.stop(startTime + 3);
-
-  stringVoices.set(stringIndex, { source, gain });
+  startVoice(
+    ctx,
+    buffer,
+    stringIndex,
+    Math.max(ctx.currentTime, requestedAt + delay),
+    velocity,
+    3.5
+  );
 }

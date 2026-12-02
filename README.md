@@ -37,7 +37,7 @@ As a guitarist, I wanted a quick way to make those little chord boxes for the ch
 
 ### Build a chord and hear it
 
-Click a fret to place a finger. Click it again to choose which finger (1 index, 2 middle, 3 ring, 4 pinky), and right-click or Shift-click to go back. Click the circles beside the strings to mute or open them.
+Click a fret to place a finger. Click it again to choose which finger (1 index, 2 middle, 3 ring, 4 pinky); one more click after the pinky takes the finger off again. Right-click or Shift-click goes round the other way. Click the circles beside the strings to mute or open them.
 
 G-Chord names the chord as you go, slash chords included, and shows the frets and the notes that sound. Strum it, strum it slowly, or click a single note to hear that string. Click **Notes** to hear the open strings in your tuning.
 
@@ -123,7 +123,7 @@ The whole app works by touch, with comfortable tap targets and a fretboard that 
 | <kbd>Space</kbd> | Strum the chord |
 | <kbd>1</kbd>–<kbd>9</kbd> | Load a saved chord (works in Zen mode too) |
 | <kbd>⌘</kbd> <kbd>F</kbd> or <kbd>/</kbd> | Find a chord |
-| <kbd>⌘</kbd> <kbd>K</kbd> | Open the chord library |
+| <kbd>⌘</kbd> <kbd>K</kbd> | Open the chords library |
 | <kbd>⌘</kbd> <kbd>Z</kbd> | Undo |
 | <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>Z</kbd> | Redo |
 | <kbd>Esc</kbd> | Leave Zen mode or close a dialog |
