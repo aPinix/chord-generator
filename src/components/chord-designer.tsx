@@ -101,9 +101,9 @@ const BLANK: Record<StringFamily, ChordState> = {
   four: blankChord(4),
 };
 
-const TUNING_STORAGE_KEY = 'g-chord-tuning';
-const BASS_TUNING_STORAGE_KEY = 'g-chord-tuning-bass';
-const BASS5_TUNING_STORAGE_KEY = 'g-chord-tuning-bass5';
+const TUNING_STORAGE_KEY = 'fretmaker-tuning';
+const BASS_TUNING_STORAGE_KEY = 'fretmaker-tuning-bass';
+const BASS5_TUNING_STORAGE_KEY = 'fretmaker-tuning-bass5';
 const isValidBassTuning = isValidTuningFor(BASS_TUNING);
 const isValidBass5Tuning = isValidTuningFor(BASS5_TUNING);
 
@@ -115,9 +115,9 @@ const NUDGE_EVERY_MS = 30_000;
 const NUDGE_REST_MS = 45_000;
 /** Longer than the pulse itself: clears it where no animation ran to end it */
 const NUDGE_LASTS_MS = 3000;
-const SAVED_CHORDS_STORAGE_KEY = 'g-chord-saved-chords';
-const SHOW_NAME_STORAGE_KEY = 'g-chord-show-name';
-const LEFT_HANDED_STORAGE_KEY = 'g-chord-left-handed';
+const SAVED_CHORDS_STORAGE_KEY = 'fretmaker-saved-chords';
+const SHOW_NAME_STORAGE_KEY = 'fretmaker-show-name';
+const LEFT_HANDED_STORAGE_KEY = 'fretmaker-left-handed';
 
 const isBoolean = (value: unknown): value is boolean =>
   typeof value === 'boolean';

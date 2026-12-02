@@ -11,7 +11,7 @@ export const APP_FAVICON_DARK: string = '/images/app/fretmaker-logo.svg';
 
 // the social media preview image
 export const APP_SOCIAL_IMAGE: string = '/images/app/fretmaker-social.jpg';
-export const APP_URL: string = 'https://g-chord.vercel.app';
+export const APP_URL: string = 'https://fretmaker.vercel.app';
 
 // the source code, with bug and feature issue forms
 export const APP_REPO_URL: string = 'https://github.com/aPinix/chord-generator';

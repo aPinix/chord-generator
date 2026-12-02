@@ -2,5 +2,5 @@
 blank_issues_enabled: false
 contact_links:
   - name: Open Fretmaker
-    url: https://g-chord.vercel.app
+    url: https://fretmaker.vercel.app
     about: Try the app before reporting, in case it is already fixed.
