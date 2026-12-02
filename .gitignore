@@ -50,3 +50,9 @@ next-env.d.ts
 
 # webstorm / jetbrains
 .idea/
+
+# playwright: keep the two scripts that make the README's pictures and
+# video, not the frames and logs a run leaves behind
+/.playwright-mcp/*
+!/.playwright-mcp/demo.js
+!/.playwright-mcp/shots.js
