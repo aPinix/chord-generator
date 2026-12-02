@@ -1344,6 +1344,9 @@ function ChordNameField({
   onUseCustomChange,
   onShowNameChange,
 }: ChordNameFieldProps) {
+  // With no name there is nothing to show or hide
+  const hasName = useCustom ? customName.trim() !== '' : Boolean(detectedName);
+
   return (
     <div className="flex w-full items-center gap-2">
       <div
@@ -1386,10 +1389,14 @@ function ChordNameField({
         asChild
         trigger={
           <button
+            // Not `disabled`: it still takes the pointer, so it can say why
+            aria-disabled={!hasName}
             aria-label="Show the name on the diagram"
             aria-pressed={showName}
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/12 transition-colors outline-none ring-inset hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring active:scale-97 pointer-coarse:size-11"
-            onClick={() => onShowNameChange(!showName)}
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/12 transition-[background-color,opacity] outline-none ring-inset hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring active:scale-97 aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-transparent aria-disabled:active:scale-100 pointer-coarse:size-11"
+            onClick={() => {
+              if (hasName) onShowNameChange(!showName);
+            }}
             type="button"
           >
             {showName ? (
@@ -1400,9 +1407,11 @@ function ChordNameField({
           </button>
         }
       >
-        {showName
-          ? 'Hide the name on the diagram'
-          : 'Show the name on the diagram'}
+        {!hasName
+          ? 'This chord has no name to show'
+          : showName
+            ? 'Hide the name on the diagram'
+            : 'Show the name on the diagram'}
       </AndTooltip>
     </div>
   );

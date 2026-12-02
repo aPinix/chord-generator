@@ -1009,7 +1009,11 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
                 type="button"
               >
                 <DownloadIcon className="size-5" strokeWidth={2} />
-                Download {downloadFormat.toUpperCase()}
+                Download{' '}
+                <SwapWord
+                  among={FORMAT_OPTIONS.map((option) => option.label)}
+                  word={downloadFormat.toUpperCase()}
+                />
               </button>
               {canShare && (
                 <button
@@ -1037,6 +1041,76 @@ interface SettingProps {
   children: React.ReactNode;
 }
 
+/**
+ * A word that changes by going out of focus as the next one comes into it:
+ * the format on the Download button. Both share one place while they swap,
+ * and that place is as wide as the widest word it may hold (`among`), so
+ * whatever stands beside it stays where it is.
+ */
+function SwapWord({ word, among }: { word: string; among: string[] }) {
+  const [current, setCurrent] = useState(word);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  if (word !== current) {
+    setLeaving(current);
+    setCurrent(word);
+  }
+
+  return (
+    <span className="inline-grid justify-items-start">
+      {among.map((other) => (
+        <span
+          aria-hidden="true"
+          className="invisible col-start-1 row-start-1"
+          key={`room-${other}`}
+        >
+          {other}
+        </span>
+      ))}
+      {leaving !== null && (
+        <span
+          aria-hidden="true"
+          className="swap-out col-start-1 row-start-1"
+          key={`${leaving}-${current}`}
+          onAnimationEnd={() => setLeaving(null)}
+        >
+          {leaving}
+        </span>
+      )}
+      <span
+        // Only a change animates: the word is simply there when the sheet opens
+        className={cn('col-start-1 row-start-1', leaving !== null && 'swap-in')}
+        key={current}
+      >
+        {current}
+      </span>
+    </span>
+  );
+}
+
+/**
+ * The small print under a setting's label. One that comes and goes, like
+ * the note about JPGs, fades in as it slides into place and out the same
+ * way. Nothing clips it: its line opens and closes under it, so the label
+ * above glides instead of jumping.
+ */
+function SettingHint({ text }: { text?: string }) {
+  // The words stay while they fade out
+  const [words, setWords] = useState(text);
+  if (text && text !== words) setWords(text);
+
+  return (
+    <span
+      aria-hidden={!text}
+      className="grid -translate-y-1.5 grid-rows-[0fr] opacity-0 transition-[grid-template-rows,opacity,translate] duration-300 ease-out data-shown:translate-y-0 data-shown:grid-rows-[1fr] data-shown:opacity-100 motion-reduce:transition-none"
+      data-shown={text ? '' : undefined}
+    >
+      <span className="min-h-0 text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums">
+        {words}
+      </span>
+    </span>
+  );
+}
+
 function Setting({ label, hint, inline = false, children }: SettingProps) {
   return (
     <div
@@ -1050,11 +1124,7 @@ function Setting({ label, hint, inline = false, children }: SettingProps) {
     >
       <dt className="flex items-baseline justify-between gap-3 text-sm font-medium sm:block">
         {label}
-        {hint && (
-          <span className="text-xs font-normal whitespace-nowrap text-muted-foreground tabular-nums sm:block">
-            {hint}
-          </span>
-        )}
+        <SettingHint text={hint} />
       </dt>
       <dd className="flex min-w-0 items-center sm:justify-end">{children}</dd>
     </div>

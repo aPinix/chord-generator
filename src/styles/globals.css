@@ -878,6 +878,35 @@ html:has(.scene) {
   opacity: 1;
 }
 
+/* A word giving way to the next: one goes out of focus as the other comes
+   into it. Used for the format on the Download button. */
+.swap-in {
+  animation: swap-in 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.swap-out {
+  animation: swap-out 220ms ease-in both;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 0.3em;
+  }
+}
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 -0.3em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap-in,
+  .swap-out {
+    animation-duration: 1ms;
+  }
+}
+
 /* The chords library. Its header floats over the list: chords scroll up
    underneath it and fade away, so the two need no line between them.
    `--head` is the header's height, measured. */
