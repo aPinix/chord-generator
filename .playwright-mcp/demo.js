@@ -1,13 +1,24 @@
+// Records the README's demo. Run it with the Playwright MCP's "run code"
+// tool against a running copy of the app (see URL below). It saves frames
+// as fast as the page allows; the time each file was written paces the
+// video that ffmpeg then makes of them. Returns how many frames it took.
 async (page) => {
+  const URL = 'http://localhost:3111/';
+  // Somewhere outside the repository: the frames are raw material
+  const dir = '/private/tmp/fretmaker-demo';
   const browser = page.context().browser();
-  const dir =
-    '/Users/apinix/git/aPinix/apps/chord-generator/.playwright-mcp/video';
+  const size = { width: 1280, height: 800 };
   const ctx = await browser.newContext({
-    viewport: { width: 1280, height: 800 },
+    viewport: size,
     deviceScaleFactor: 1,
+    colorScheme: 'light',
   });
-  // A visible cursor, since recordings don't show the real one
   await ctx.addInitScript(() => {
+    try {
+      localStorage.setItem('theme-mode-fretmaker', 'light');
+      localStorage.setItem('chord-diagram-guitar', 'acoustic_guitar_nylon');
+    } catch {}
+    // A visible cursor, since recordings don't show the real one
     const install = () => {
       if (document.getElementById('demo-cursor')) return;
       const c = document.createElement('div');
@@ -40,7 +51,8 @@ async (page) => {
         true
       );
       const s = document.createElement('style');
-      s.textContent = 'nextjs-portal{display:none!important}';
+      s.textContent =
+        'nextjs-portal{display:none!important}.nudge,.nudge::after{animation:none!important}';
       document.documentElement.appendChild(s);
     };
     if (document.readyState === 'loading')
@@ -66,13 +78,13 @@ async (page) => {
     await p.mouse.up();
     await wait(pause);
   };
+  const button = (name) => p.getByRole('button', { name }).first();
 
-  await p.goto('http://localhost:3000/');
-  await p.getByRole('button', { name: 'Light theme' }).first().click();
+  await p.goto(URL);
+  await p.waitForSelector('.scene[data-ready]', { timeout: 30000 });
   await p.mouse.move(640, 400);
-  await wait(1500);
+  await wait(3200);
 
-  // Frames, as fast as the page allows; their file times pace the video
   let recording = true;
   let frame = 0;
   const recorder = (async () => {
@@ -82,67 +94,69 @@ async (page) => {
         await p.screenshot({
           path: `${dir}/f${name}.jpg`,
           type: 'jpeg',
-          quality: 88,
+          quality: 90,
         });
       } catch {}
     }
   })();
-  await wait(600);
+  await wait(700);
 
   // Popular chords play as you pick them
   for (const n of ['G', 'C', 'D', 'Em']) {
-    await click(
-      p.getByRole('button', { name: new RegExp(`^${n}, frets`) }),
-      900
-    );
+    await click(button(new RegExp(`^${n}, frets`)), 950);
   }
 
-  // Build a chord by hand; the usual fingering is offered
-  await click(p.getByRole('button', { name: 'Clear' }), 500);
-  await click(
-    p.getByRole('button', { name: 'A string, fret 2', exact: true }).first(),
-    350
-  );
-  await click(
-    p.getByRole('button', { name: 'D string, fret 2', exact: true }).first(),
-    700
-  );
-  await goto(p.getByRole('button', { name: /Use the usual/ }), 22);
+  // Build a chord by hand; the usual shape is offered
+  await click(button(/^Clear the fretboard/), 500);
+  await click(p.getByRole('button', { name: 'A string, fret 3', exact: true }).first(), 350);
+  await click(p.getByRole('button', { name: 'D string, fret 2', exact: true }).first(), 350);
+  await click(p.getByRole('button', { name: 'B string, fret 1', exact: true }).first(), 800);
+  const offer = button(/^(Use|Switch to) the usual/);
+  await goto(offer, 22);
   await wait(1300);
-  await click(p.getByRole('button', { name: /Use the usual/ }), 900);
-  await click(p.getByRole('button', { name: 'Strum', exact: true }), 1200);
+  await click(offer, 900);
+  await click(p.getByRole('button', { name: 'Strum', exact: true }), 1300);
+
+  // Another guitar, in another room
+  await click(p.locator('[aria-label="Guitar sound"]').first(), 900);
+  await click(p.getByRole('option', { name: 'Steel Acoustic' }), 3600);
+  await click(p.locator('[aria-label="Guitar sound"]').first(), 900);
+  await click(p.getByRole('option', { name: 'Distortion' }), 3600);
+
+  // After dark
+  await click(button('Dark theme'), 3000);
 
   // Browse the library
-  await goto(p.getByRole('button', { name: /Browse/ }));
+  await goto(button(/Browse/));
   await wait(200);
   await p.keyboard.press('Meta+k');
-  await wait(900);
+  await wait(1100);
   await p.keyboard.type('maj7', { delay: 110 });
-  await wait(700);
+  await wait(800);
   await p.keyboard.press('ArrowDown');
-  await wait(250);
+  await wait(300);
   await p.keyboard.press('ArrowRight');
-  await wait(250);
+  await wait(300);
   await p.keyboard.press('ArrowRight');
-  await wait(350);
+  await wait(400);
   await p.keyboard.press('Space');
   await wait(900);
   await p.keyboard.press('Enter');
-  await wait(1100);
+  await wait(1500);
 
   // Tuning
-  await click(p.getByRole('button', { name: /^Tuning:/ }), 700);
-  await click(p.getByRole('button', { name: /Drop D/ }), 700);
+  await click(button(/^Tuning:/), 800);
+  await click(button(/^Drop D/), 1000);
   await p.keyboard.press('Escape');
-  await wait(600);
-  await click(p.getByRole('button', { name: 'Back to standard tuning' }), 700);
+  await wait(900);
 
-  // Dark mode
-  await click(p.getByRole('button', { name: 'Dark theme' }).first(), 1000);
+  // The diagram, ready to take away
+  await click(button(/^Chord diagram/), 2400);
+  await p.keyboard.press('Escape');
+  await wait(1000);
 
   // Zen mode: strum with the pick
-  await click(p.getByRole('button', { name: /^G, frets/ }), 600);
-  await click(p.getByRole('button', { name: /Zen mode/ }), 1300);
+  await click(button(/Zen mode/), 1500);
   await moveTo(640, 170, 20);
   await wait(300);
   for (let i = 0; i < 3; i++) {
@@ -153,12 +167,12 @@ async (page) => {
     await moveTo(640, 170, 14);
     await wait(250);
   }
-  await wait(600);
+  await wait(700);
   await p.keyboard.press('Escape');
-  await wait(1200);
+  await wait(1500);
 
   recording = false;
   await recorder;
   await ctx.close();
   return frame;
-};
+}

@@ -16,6 +16,7 @@
       "!!marketing",
       "!src/components/ui",
       "!public",
+      "!.playwright-mcp",
       "!.github",
       "!README.md"
     ]
