@@ -77,7 +77,7 @@ Pick from 12 presets, or retune each string up and down. Chord names and notes f
 Standard · Drop D · Double drop D · DADGAD · Open D · Open E · Open G · Open A · Open C · Half step down · Whole step down · Drop C
 
 **Sounds**<br />
-Nylon acoustic · Steel acoustic · Jazz electric · Clean electric · Muted electric · Overdriven · Distortion · Harmonics
+Nylon acoustic · Steel acoustic · Clean electric · Overdriven · Distortion · Jazz electric · Muted electric · Harmonics
 
 Real recorded guitar samples, played through the Web Audio API.
 

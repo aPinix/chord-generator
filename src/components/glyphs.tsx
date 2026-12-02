@@ -26,6 +26,9 @@ interface TuningGlyphProps {
  * tuned down is shorter and one tuned up longer, a step for every semitone,
  * and each one moved wears the retuned colour. Standard is six even bars;
  * drop D has the first one short.
+ *
+ * The bars are rects so their length and colour can ease to the next
+ * tuning's, one string after the other, when the tuning changes.
  */
 export function TuningGlyph({ tuning, standard, className }: TuningGlyphProps) {
   const count = tuning.length;
@@ -43,19 +46,22 @@ export function TuningGlyph({ tuning, standard, className }: TuningGlyphProps) {
         // Half the bar's length, before its round ends
         const half = clamp(4 + offset * 0.8, 0.4, 7.6);
         return (
-          <line
+          <rect
             className={cn(
-              'stroke-current',
+              'fill-current transition-[y,height,color,opacity] duration-300 ease-out motion-reduce:transition-none',
               offset !== 0 ? 'text-retuned' : 'opacity-75'
             )}
             // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
             key={index}
-            strokeLinecap="round"
-            strokeWidth={width}
-            x1={x}
-            x2={x}
-            y1={middle - half}
-            y2={middle + half}
+            rx={width / 2}
+            // Length is set in CSS, where it can be eased; attributes cannot
+            style={{
+              y: `${middle - half - width / 2}px`,
+              height: `${half * 2 + width}px`,
+              transitionDelay: `${index * 25}ms`,
+            }}
+            width={width}
+            x={x - width / 2}
           />
         );
       })}

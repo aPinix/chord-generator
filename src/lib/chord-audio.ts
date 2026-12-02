@@ -23,19 +23,19 @@ const NOTE_NAMES = [
   'B',
 ];
 
-// Available guitar types
+// Available guitar types, in the order the instrument list shows them
 export const GUITAR_TYPES = {
   acoustic_guitar_nylon: 'Nylon Acoustic',
   acoustic_guitar_steel: 'Steel Acoustic',
-  electric_guitar_jazz: 'Jazz Electric',
   electric_guitar_clean: 'Clean Electric',
-  electric_guitar_muted: 'Muted Electric',
   overdriven_guitar: 'Overdriven',
   distortion_guitar: 'Distortion',
+  electric_guitar_jazz: 'Jazz Electric',
+  electric_guitar_muted: 'Muted Electric',
   guitar_harmonics: 'Harmonics',
   acoustic_guitar_12: '12-String Acoustic',
   electric_bass_finger: 'Bass',
-  electric_bass_5: '5-String Bass',
+  electric_bass_5: 'Bass (5-String)',
 } as const;
 
 export type GuitarType = keyof typeof GUITAR_TYPES;
