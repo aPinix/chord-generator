@@ -546,7 +546,10 @@ export class Room {
 
   /** Matte, lit by the room's lights, and shadowed by what stands in them */
   private matte(day: string, night = day, map?: THREE.Texture) {
-    const material = this.keep(new THREE.MeshLambertMaterial({ map }));
+    // three.js warns about a parameter that is given but undefined
+    const material = this.keep(
+      new THREE.MeshLambertMaterial(map ? { map } : undefined)
+    );
     this.tint(material.color, day, night);
     return material;
   }

@@ -276,7 +276,7 @@ export class GuitarStage {
     // show in them, so they are worked out once, and again only when the
     // light changes.
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
 
     // Soft studio reflections for the lacquer and the metal
