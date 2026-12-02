@@ -4,10 +4,8 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  GuitarIcon,
   HandIcon,
   RotateCcwIcon,
-  Volume2Icon,
 } from 'lucide-react';
 import { Fragment, useEffect, useState } from 'react';
 import {
@@ -41,6 +39,8 @@ import { glassPanel } from '@/lib/glass';
 import { useHotkey } from '@/hooks/use-hotkey';
 import { cn } from '@/lib/utils';
 import { AndTooltip } from './and/and-tooltip';
+import { TuningBadge } from './glyphs';
+import { InstrumentBadge } from './instrument-badge';
 
 const GUITAR_STORAGE_KEY = 'chord-diagram-guitar';
 
@@ -108,11 +108,11 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
             aria-label="Guitar sound"
             className={cn(
               pill,
-              'h-10! w-auto border-0 bg-transparent shadow-none dark:bg-transparent dark:hover:bg-(--glass-hover) compact:w-10! compact:justify-center compact:px-0! sm:pointer-coarse:h-11! [&_svg]:text-stage-muted! compact:[&>svg:last-child]:hidden',
+              'h-10! w-auto border-0 bg-transparent pl-1.5 shadow-none dark:bg-transparent dark:hover:bg-(--glass-hover) compact:w-10! compact:justify-center compact:px-0! sm:pointer-coarse:h-11! [&_svg]:text-stage-muted! compact:[&>svg:last-child]:hidden',
               className
             )}
           >
-            <Volume2Icon className="size-4 shrink-0 text-stage-foreground!" />
+            <InstrumentBadge type={guitarType} />
             <span className="compact:hidden">
               <SelectValue>{GUITAR_TYPES[guitarType]}</SelectValue>
             </span>
@@ -125,7 +125,7 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
       <SelectContent
         align="start"
         alignItemWithTrigger={false}
-        className={menuPanel}
+        className={cn(menuPanel, 'min-w-60')}
         sideOffset={8}
       >
         {(Object.entries(GUITAR_TYPES) as [GuitarType, string][]).map(
@@ -137,9 +137,10 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
                 <SelectSeparator className="mx-3 my-1.5 bg-foreground/10" />
               )}
               <SelectItem
-                className={cn(menuItem, 'pr-9 *:last:right-3')}
+                className={cn(menuItem, 'h-10 gap-3 pr-9 *:last:right-3')}
                 value={key}
               >
+                <InstrumentBadge className="-ml-1 size-6" type={key} />
                 {label}
               </SelectItem>
             </Fragment>
@@ -202,18 +203,14 @@ export function TuningMenu({
                   <button
                     aria-keyshortcuts="T"
                     aria-label={`Tuning: ${label}`}
-                    className={cn(pill, 'flex-1')}
+                    className={cn(pill, 'flex-1 pl-1.5')}
                     type="button"
                   />
                 }
               >
-                {/* On a phone the icon alone says whether the tuning is standard */}
-                <GuitarIcon
-                  className={cn(
-                    'size-4 shrink-0',
-                    !isStandard && 'compact:text-retuned'
-                  )}
-                />
+                {/* The tuning itself, string by string: on a phone it is
+                    all there is to say which one is chosen */}
+                <TuningBadge standard={instrument.standard} tuning={tuning} />
                 <span className="flex-1 truncate text-left compact:hidden">
                   {label}
                 </span>
@@ -253,10 +250,19 @@ export function TuningMenu({
                   <li key={option.id}>
                     <button
                       aria-pressed={isActive}
-                      className={cn(menuItem, isActive && 'font-semibold')}
+                      className={cn(
+                        menuItem,
+                        'h-10 gap-3',
+                        isActive && 'font-semibold'
+                      )}
                       onClick={() => onTuningChange(option.notes)}
                       type="button"
                     >
+                      <TuningBadge
+                        className="-ml-1 size-6"
+                        standard={instrument.standard}
+                        tuning={option.notes}
+                      />
                       <span className="flex-1">{option.name}</span>
                       <span className="text-xs font-normal text-muted-foreground">
                         {option.notes

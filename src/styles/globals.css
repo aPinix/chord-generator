@@ -839,6 +839,23 @@ html:has(.scene) {
   --panel-blur: none;
 }
 
+/* Words laid straight on the picture, with no glass behind them. The ink
+   only ever darkens what is under it by day and only ever lightens it by
+   night, so it stands off a pale wall and a dark plant alike, where a fixed
+   colour would sink into one of them. It must not sit inside the hud, which
+   is a layer of its own and would leave it nothing to blend with. */
+.on-picture {
+  color: var(--stage-muted);
+  mix-blend-mode: multiply;
+}
+.dark .on-picture {
+  mix-blend-mode: screen;
+}
+/* The Claude desktop pane flashes where the page blends with the scene */
+:root[data-glass='frost'] .on-picture {
+  mix-blend-mode: normal;
+}
+
 /* A soft shade behind the chord strip and the dock. Rooms have lamps and
    fires in them, and the controls should stay readable over any of them. */
 .scene .hud::before {

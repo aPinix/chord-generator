@@ -18,14 +18,23 @@ export function ChordPlayer({ onStrum }: ChordPlayerProps) {
 
   return (
     <>
-      <button
-        className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-4.5 pl-3.5 text-sm font-semibold text-stage transition-colors outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-transparent active:bg-stage-foreground/80 sm:pointer-coarse:h-11"
-        onClick={() => onStrum(STRUM_SPEED.normal)}
-        type="button"
+      <AndTooltip
+        asChild
+        shortcut="Space"
+        trigger={
+          <button
+            aria-keyshortcuts="Space"
+            className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full bg-stage-foreground pr-4.5 pl-3.5 text-sm font-semibold text-stage transition-colors outline-none focus-visible:ring-2 focus-visible:ring-stage-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-transparent active:bg-stage-foreground/80 sm:pointer-coarse:h-11"
+            onClick={() => onStrum(STRUM_SPEED.normal)}
+            type="button"
+          >
+            <PlayIcon className="size-4 fill-current" strokeWidth={2} />
+            Strum
+          </button>
+        }
       >
-        <PlayIcon className="size-4 fill-current" strokeWidth={2} />
-        Strum
-      </button>
+        Strum the chord
+      </AndTooltip>
       <AndTooltip
         asChild
         shortcut="S"

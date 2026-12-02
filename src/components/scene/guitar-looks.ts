@@ -88,6 +88,24 @@ export const GUITAR_LOOKS: Record<GuitarType, GuitarLook> = {
   },
 };
 
+/**
+ * The colour behind each instrument's picture in the sound menu: one that
+ * its body stands out against, and no two alike.
+ */
+export const GUITAR_TINTS: Record<GuitarType, string> = {
+  acoustic_guitar_nylon: '#8fc7a4',
+  acoustic_guitar_steel: '#5b8fb9',
+  electric_guitar_jazz: '#7b5ea7',
+  electric_guitar_clean: '#bfe3f2',
+  electric_guitar_muted: '#ffc9a3',
+  overdriven_guitar: '#2d3a6b',
+  distortion_guitar: '#f2d24b',
+  guitar_harmonics: '#3aa6a0',
+  acoustic_guitar_12: '#c96f4a',
+  electric_bass_finger: '#3d6b57',
+  electric_bass_5: '#f29bb2',
+};
+
 export const DEFAULT_GUITAR: GuitarType = 'acoustic_guitar_nylon';
 
 /** Two looks are the same instrument when this matches */

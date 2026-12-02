@@ -34,15 +34,22 @@ export function SceneHelp() {
         align="end"
         className={cn(
           glassPanel,
-          'w-[min(34rem,calc(100vw-1.5rem))] gap-5 rounded-3xl p-5'
+          'w-[min(35rem,calc(100vw-1.5rem))] gap-0 rounded-3xl p-0'
         )}
         sideOffset={10}
       >
-        <PopoverTitle className="font-display text-lg font-bold tracking-tight">
-          How it works
-        </PopoverTitle>
-        <FretboardLegend className="text-muted-foreground **:[.text-stage-foreground]:text-foreground" />
-        <div className="border-t border-foreground/10 pt-4">
+        <div className="flex flex-col gap-5 p-5 pb-6">
+          <div>
+            <PopoverTitle className="font-display text-lg font-bold tracking-tight">
+              How it works
+            </PopoverTitle>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              Build a chord on the neck, hear it, and save it as a diagram.
+            </p>
+          </div>
+          <FretboardLegend />
+        </div>
+        <div className="border-t border-foreground/10 px-5 py-2.5">
           <Credits />
         </div>
       </PopoverContent>

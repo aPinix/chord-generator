@@ -495,6 +495,16 @@ export function GuitarScene({
     );
   };
 
+  const pressAnyFinger = (string: number, fret: number) => {
+    const current = strings[string];
+    if (current.fret === fret && current.finger === undefined) return;
+    onStringsChange(
+      strings.map((s, index) =>
+        index === string ? { fret, finger: undefined } : s
+      )
+    );
+  };
+
   const pressToggle = (string: number) => {
     const current = strings[string].fret;
     if (current === 'X') {
@@ -682,6 +692,19 @@ export function GuitarScene({
           event.preventDefault();
           event.stopPropagation();
         }
+      }}
+      onAuxClick={(event) => {
+        // The middle button always leaves a plain red dot, "any finger":
+        // on an empty fret it puts one there, and a numbered finger turns
+        // into one
+        const cell = event.button === 1 ? cellOf(event.target) : null;
+        if (!cell) return;
+        event.preventDefault();
+        pressAnyFinger(cell.string, cell.fret);
+      }}
+      onMouseDown={(event) => {
+        // Where the middle button scrolls the page, it must not start to
+        if (event.button === 1 && cellOf(event.target)) event.preventDefault();
       }}
       onContextMenu={(event) => {
         // Right-click goes round the fingers the other way

@@ -31,6 +31,8 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Where the highlight was before Down carried it across to a short last row
+  const cameFrom = useRef<number | null>(null);
   const listboxId = useId();
 
   // Keep the mini diagrams in sync with the "finger numbers" setting
@@ -137,10 +139,29 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
     const move = (step: number) => {
       e.preventDefault();
       setIsOpen(true);
-      setActiveIndex((i) => {
-        const next = i + step;
-        return next >= 0 && next < results.length ? next : i;
-      });
+      const last = results.length - 1;
+      const current = Math.min(activeIndex, last);
+      let next = current + step;
+      const isAboveLastRow =
+        Math.floor(current / columns) < Math.floor(last / columns);
+      if (step === columns && next > last && isAboveLastRow) {
+        // An odd count leaves the last row one short. Down from above the
+        // gap lands on that last result, and Up from it goes back where it
+        // came from rather than straight up.
+        cameFrom.current = current;
+        next = last;
+      } else if (
+        step === -columns &&
+        current === last &&
+        cameFrom.current !== null &&
+        cameFrom.current < last
+      ) {
+        next = cameFrom.current;
+        cameFrom.current = null;
+      } else {
+        cameFrom.current = null;
+      }
+      if (next >= 0 && next <= last) setActiveIndex(next);
     };
 
     if (e.key === 'ArrowDown') {
@@ -187,6 +208,7 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(0);
+            cameFrom.current = null;
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
@@ -234,7 +256,10 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
                     id={optionId(index)}
                     key={`${chord.chordName}-${chord.strings}-${index}`}
                     onClick={() => selectChord(chord)}
-                    onMouseMove={() => setActiveIndex(index)}
+                    onMouseMove={() => {
+                      cameFrom.current = null;
+                      setActiveIndex(index);
+                    }}
                     role="option"
                     tabIndex={-1}
                     type="button"

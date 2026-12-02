@@ -334,6 +334,8 @@ interface DotPart {
   group: THREE.Group;
   puck: THREE.Mesh;
   label: THREE.Mesh;
+  /** A dashed circle round the dot while a suggestion is being tried on */
+  ring: THREE.Mesh;
   fret: number;
   finger: number;
   shown: boolean;
@@ -342,6 +344,9 @@ interface DotPart {
 }
 
 const POP_SECONDS = 0.2;
+/** The dashed ring stands this far out from the dot, and turns this fast */
+const RING_RADIUS = DOT_RADIUS + 0.17;
+const RING_TURN = 0.5;
 const LEAVE_SECONDS = 0.1;
 const RING_SECONDS = 1.1;
 
@@ -461,6 +466,18 @@ export class GuitarModel {
       })
     );
 
+    const ringGeometry = this.keep(
+      new THREE.PlaneGeometry(RING_RADIUS * 2.2, RING_RADIUS * 2.2)
+    );
+    const ringMaterial = this.keep(
+      new THREE.MeshBasicMaterial({
+        map: this.keep(ringTexture()),
+        transparent: true,
+        depthWrite: false,
+        toneMapped: false,
+      })
+    );
+
     for (let index = 0; index < neck.strings; index++) {
       const group = new THREE.Group();
       group.visible = false;
@@ -473,12 +490,16 @@ export class GuitarModel {
       label.position.z = DOT_HEIGHT + 0.012;
       label.renderOrder = 4;
       label.visible = false;
-      group.add(shadow, puck, label);
+      const ring = new THREE.Mesh(ringGeometry, ringMaterial);
+      ring.renderOrder = 4;
+      ring.visible = false;
+      group.add(shadow, puck, label, ring);
       this.group.add(group);
       this.dots.push({
         group,
         puck,
         label,
+        ring,
         fret: 0,
         finger: 0,
         shown: false,
@@ -1409,6 +1430,9 @@ export class GuitarModel {
         const rise = Math.max(1, (stringTop + DOT_CLEARANCE) / DOT_HEIGHT);
         dot.puck.scale.z = rise;
         dot.label.position.z = DOT_HEIGHT * rise + 0.012;
+        // Level with the top of the dot, so it shows all the way round
+        dot.ring.position.z = DOT_HEIGHT * rise + 0.006;
+        dot.ring.visible = isPreview;
         dot.puck.material = this.dotMaterials[finger] ?? this.dotMaterials[0];
         const label = this.labelMaterials[finger];
         dot.label.visible = Boolean(label);
@@ -1416,6 +1440,7 @@ export class GuitarModel {
       } else if (dot.shown) {
         dot.shown = false;
         dot.changedAt = now;
+        dot.ring.visible = false;
       }
     });
   }
@@ -1455,6 +1480,11 @@ export class GuitarModel {
 
     for (const dot of this.dots) {
       const elapsed = now - dot.changedAt;
+      // The dashes creep round while the suggestion is being tried on
+      if (dot.ring.visible && dot.group.visible && !this.reducedMotion) {
+        dot.ring.rotation.z = -now * RING_TURN;
+        isMoving = true;
+      }
       if (dot.shown) {
         const t = this.reducedMotion ? 1 : Math.min(elapsed / POP_SECONDS, 1);
         // Overshoots a little, like the 2D dots did
@@ -1480,6 +1510,24 @@ export class GuitarModel {
   dispose() {
     for (const item of this.disposables) item.dispose();
   }
+}
+
+/** A dashed white circle, drawn to sit `RING_RADIUS` out on its plane */
+function ringTexture() {
+  const size = 256;
+  return paint(size, size, (ctx) => {
+    const radius = size / 2 / 1.1;
+    const dashes = 14;
+    const dash = (Math.PI * 2 * radius) / dashes;
+    ctx.clearRect(0, 0, size, size);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = size * 0.035;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([dash * 0.52, dash * 0.48]);
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  });
 }
 
 /** A white digit for the top of a finger dot */

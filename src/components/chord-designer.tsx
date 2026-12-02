@@ -4,7 +4,6 @@ import {
   EraserIcon,
   EyeIcon,
   EyeOffIcon,
-  ImageDownIcon,
   type LucideIcon,
   Redo2Icon,
   SearchIcon,
@@ -60,13 +59,14 @@ import { cn } from '@/lib/utils';
 import type { SavedChord, StringState } from '@/types/chord';
 import { instrumentFor, type StringFamily } from '@/lib/instruments';
 import { AndTooltip } from './and/and-tooltip';
+import { DiagramGlyph } from './glyphs';
 import { ChordDiagram } from './chord-diagram';
 import { ChordPlayer, STRUM_SPEED } from './chord-player';
 import { ChordSearch } from './chord-search';
 import { ChordStrip, SAVED_CHORD_HOTKEYS } from './chord-strip';
 import type { Strum } from './guitar-fretboard';
 import { SoundSelect, TuningMenu } from './guitar-setup';
-import { Header } from './layout/header';
+import { Header, HeaderTagline } from './layout/header';
 import { PickIcon } from './pick-icon';
 import { DEFAULT_GUITAR, GUITAR_LOOKS } from './scene/guitar-looks';
 import { GuitarScene } from './scene/guitar-scene';
@@ -176,6 +176,7 @@ export function ChordDesigner() {
   const hasNudged = useRef(false);
   const diagramSeenAt = useRef(0);
   useHotkey('d', () => setIsDiagramOpen(true));
+  useHotkey('z', () => setIsZenOpen(true));
   // The interface waits for the guitar to arrive before it fades in
   const [isReady, setIsReady] = useState(false);
   const handleSettled = useCallback(() => setIsReady(true), []);
@@ -772,6 +773,7 @@ export function ChordDesigner() {
           The interface floats over the scene. Only the controls themselves
           take presses; everywhere else a press goes through to the guitar.
         */}
+        <HeaderTagline />
         <div className="hud pointer-events-none absolute inset-0 isolate flex flex-col [&_:is(a,button,input,.glass)]:pointer-events-auto">
           <Header>
             {/* The chord search and library are of guitar shapes: a bass
@@ -882,15 +884,24 @@ export function ChordDesigner() {
 
               <div className="glass flex items-center gap-0.5 rounded-full p-1 max-lg:order-first">
                 <ChordPlayer onStrum={handleStrum} />
-                <button
-                  aria-label="Zen mode"
-                  className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 compact:w-10 compact:justify-center compact:px-0 sm:pointer-coarse:h-11"
-                  onClick={() => setIsZenOpen(true)}
-                  type="button"
+                <AndTooltip
+                  asChild
+                  shortcut="Z"
+                  trigger={
+                    <button
+                      aria-keyshortcuts="Z"
+                      aria-label="Zen mode"
+                      className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 compact:w-10 compact:justify-center compact:px-0 sm:pointer-coarse:h-11"
+                      onClick={() => setIsZenOpen(true)}
+                      type="button"
+                    >
+                      <PickIcon className="h-4.5 w-4 text-pick" />
+                      <span className="compact:hidden">Zen</span>
+                    </button>
+                  }
                 >
-                  <PickIcon className="h-4.5 w-4 text-pick" />
-                  <span className="compact:hidden">Zen</span>
-                </button>
+                  Zen mode: strum it full screen
+                </AndTooltip>
               </div>
 
               <div className="flex items-center gap-2 lg:justify-self-end">
@@ -915,7 +926,7 @@ export function ChordDesigner() {
                       onClick={() => setIsDiagramOpen(true)}
                       type="button"
                     >
-                      <ImageDownIcon className="size-4.5" />
+                      <DiagramGlyph className="size-6" strings={strings} />
                       <span className="compact:hidden">Diagram</span>
                     </button>
                   }
@@ -1125,6 +1136,12 @@ interface FingeringSuggestionProps {
   onPreviewChange: (isPreviewing: boolean) => void;
 }
 
+/** Round an element's width up to a whole pixel, once it is on the page */
+const snapToWholePixels = (element: HTMLElement | null) => {
+  if (!element) return;
+  element.style.width = `${Math.ceil(element.getBoundingClientRect().width)}px`;
+};
+
 /**
  * A callout on the fretboard, beside the chord: the usual fingers, numbered.
  * Pointing at it tries them on the fretboard; clicking keeps them.
@@ -1184,9 +1201,14 @@ function FingeringSuggestion({
         tabIndex={isVisible ? 0 : -1}
         type="button"
       >
-        {/* A whole-pixel width keeps the dots after it on the pixel grid */}
-        <span className="w-12 text-xs font-semibold whitespace-nowrap">
-          Is this?
+        {/* Names the chord it has in mind. A whole-pixel width keeps the
+            dots after it on the pixel grid, whatever the name's length. */}
+        <span
+          className="text-xs font-medium whitespace-nowrap"
+          key={name}
+          ref={snapToWholePixels}
+        >
+          Is this <strong className="font-extrabold">{name}</strong>?
         </span>
         <span aria-hidden="true" className="flex gap-0.5">
           {fingers.map((s, index) => (
