@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="public/images/app/fretprint-logo.svg" alt="" width="88" />
+<img src="public/images/app/fretmaker-logo.svg" alt="" width="88" />
 
-# Fretprint
+# Fretmaker
 
 **Build any chord for guitar or bass on a real-looking neck, hear it, and drop a clean diagram straight into your lyric sheet.**
 
-[**Open Fretprint →**](https://g-chord.vercel.app)
+[**Open Fretmaker →**](https://g-chord.vercel.app)
 
 [![Live](https://img.shields.io/badge/live-g--chord.vercel.app-e11d48?style=flat-square)](https://g-chord.vercel.app)
 [![Next.js 16](https://img.shields.io/badge/Next.js-16-000?style=flat-square&logo=nextdotjs)](https://nextjs.org)
@@ -16,7 +16,7 @@
 
 <br />
 
-<img src=".github/assets/demo.gif" alt="Fretprint in action: picking popular chords, accepting a fingering suggestion, browsing the library, changing tuning, switching to dark mode and strumming in Zen mode" width="100%" />
+<img src=".github/assets/demo.gif" alt="Fretmaker in action: picking popular chords, accepting a fingering suggestion, browsing the library, changing tuning, switching to dark mode and strumming in Zen mode" width="100%" />
 
 <sub>In the app, every chord you pick also plays. Prefer a video? <a href=".github/assets/demo.mp4">Watch demo.mp4</a></sub>
 
@@ -26,7 +26,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.png" />
-  <img src=".github/assets/hero-light.png" alt="Fretprint showing Cmaj7 on the fretboard, with numbered finger dots, the frets and notes, a search field and a row of popular chords" width="100%" />
+  <img src=".github/assets/hero-light.png" alt="Fretmaker showing Cmaj7 on the fretboard, with numbered finger dots, the frets and notes, a search field and a row of popular chords" width="100%" />
 </picture>
 
 ## Why
@@ -39,7 +39,7 @@ As a guitarist, I wanted a quick way to make those little chord boxes for the ch
 
 Click a fret to place a finger. Click it again to choose which finger (1 index, 2 middle, 3 ring, 4 pinky); one more click after the pinky takes the finger off again. Right-click or Shift-click goes round the other way. Click the circles beside the strings to mute or open them.
 
-Fretprint names the chord as you go, slash chords included, and shows the frets and the notes that sound. Strum it, strum it slowly, or click a single note to hear that string. Click **Notes** to hear the open strings in your tuning.
+Fretmaker names the chord as you go, slash chords included, and shows the frets and the notes that sound. Strum it, strum it slowly, or click a single note to hear that string. Click **Notes** to hear the open strings in your tuning.
 
 ### Get the usual fingering
 
@@ -111,9 +111,9 @@ Save the chords you need and switch between them with <kbd>1</kbd>–<kbd>9</kbd
 The whole app works by touch, with comfortable tap targets and a fretboard that scrolls edge to edge.
 
 <p align="center">
-  <img src=".github/assets/mobile-light.png" alt="Fretprint on a phone in light mode, showing Am" width="45%" />
+  <img src=".github/assets/mobile-light.png" alt="Fretmaker on a phone in light mode, showing Am" width="45%" />
   &nbsp;
-  <img src=".github/assets/mobile-dark.png" alt="Fretprint on a phone in dark mode, showing Am" width="45%" />
+  <img src=".github/assets/mobile-dark.png" alt="Fretmaker on a phone in dark mode, showing Am" width="45%" />
 </p>
 
 ## Keyboard shortcuts

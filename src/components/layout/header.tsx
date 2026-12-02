@@ -21,7 +21,7 @@ export const Header = ({ children, className }: HeaderProps) => {
         <AndImage
           alt=""
           className="size-8 object-contain"
-          src="/images/app/fretprint-logo.svg"
+          src="/images/app/fretmaker-logo.svg"
         />
         <div className="flex items-baseline gap-3">
           <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap">

@@ -1,5 +1,5 @@
 name: Suggest a feature
-description: An idea that would make Fretprint better for you.
+description: An idea that would make Fretmaker better for you.
 title: "[Feature] "
 labels: ["enhancement"]
 body:
@@ -21,7 +21,7 @@ body:
     id: idea
     attributes:
       label: What would help?
-      description: Your idea for how Fretprint could do it.
+      description: Your idea for how Fretmaker could do it.
       placeholder: A way to download all my saved chords as one image.
     validations:
       required: true
@@ -35,7 +35,7 @@ body:
   - type: dropdown
     id: role
     attributes:
-      label: You use Fretprint mostly as a
+      label: You use Fretmaker mostly as a
       options:
         - Player
         - Teacher

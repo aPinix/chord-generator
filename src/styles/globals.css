@@ -847,6 +847,8 @@ html:has(.scene) {
 .on-picture {
   color: var(--stage-muted);
   mix-blend-mode: multiply;
+  /* A little of the picture comes through, so it sits in the scene */
+  opacity: 0.75;
 }
 .dark .on-picture {
   mix-blend-mode: screen;
