@@ -1,16 +1,16 @@
 // app --------------------
 
 // the name of the app
-export const APP_NAME: string = 'G-Chord';
+export const APP_NAME: string = 'Fretprint';
 export const APP_DESCRIPTION: string =
-  'Design custom guitar chords and download them as images.';
+  'Design chords for guitar and bass and download them as diagrams.';
 
 // the favicon of the app
-export const APP_FAVICON_LIGHT: string = '/images/app/chord-generator-logo.svg';
-export const APP_FAVICON_DARK: string = '/images/app/chord-generator-logo.svg';
+export const APP_FAVICON_LIGHT: string = '/images/app/fretprint-logo.svg';
+export const APP_FAVICON_DARK: string = '/images/app/fretprint-logo.svg';
 
 // the social media preview image
-export const APP_SOCIAL_IMAGE: string = '/images/app/g-chord-social.jpg';
+export const APP_SOCIAL_IMAGE: string = '/images/app/fretprint-social.jpg';
 export const APP_URL: string = 'https://g-chord.vercel.app';
 
 // the source code, with bug and feature issue forms
@@ -20,8 +20,8 @@ export const APP_REPO_URL: string = 'https://github.com/aPinix/chord-generator';
 export const APP_FEEDBACK_EMAIL: string = 'a.pinix@gmail.com';
 
 // Every feedback email starts with this tag, so a mail filter on
-// subject:"[G-Chord]" catches them all
-export const APP_FEEDBACK_SUBJECT: string = '[G-Chord] Feedback';
+// subject:"[Fretprint]" catches them all
+export const APP_FEEDBACK_SUBJECT: string = '[Fretprint] Feedback';
 
 /**
  * The email draft: a bug half and a feature half, each with examples so

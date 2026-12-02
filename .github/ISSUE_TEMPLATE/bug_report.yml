@@ -1,5 +1,5 @@
 name: Report a bug
-description: Something in G-Chord doesn't work the way it should.
+description: Something in Fretprint doesn't work the way it should.
 title: "[Bug] "
 labels: ["bug"]
 body:

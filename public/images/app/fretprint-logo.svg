@@ -1,0 +1,16 @@
+<svg width="180" height="190" viewBox="0 0 180 190" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="print" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="190">
+<rect width="180" height="190" fill="white"/>
+<g stroke="black" stroke-width="6.5" stroke-linecap="round">
+<ellipse cx="89" cy="80" rx="8" ry="10" pathLength="100" stroke-dasharray="72 28" stroke-dashoffset="12"/>
+<ellipse cx="89" cy="80" rx="22" ry="27" pathLength="100" stroke-dasharray="57 7 29 7" stroke-dashoffset="10"/>
+<ellipse cx="89" cy="80" rx="36" ry="44" pathLength="100" stroke-dasharray="39 6 49 6" stroke-dashoffset="36"/>
+<ellipse cx="89" cy="80" rx="50" ry="61" pathLength="100" stroke-dasharray="64 5 26 5" stroke-dashoffset="70"/>
+<ellipse cx="89" cy="80" rx="64" ry="78" pathLength="100" stroke-dasharray="30 4 62 4" stroke-dashoffset="22"/>
+<ellipse cx="89" cy="80" rx="78" ry="95" pathLength="100" stroke-dasharray="52 4 40 4" stroke-dashoffset="56"/>
+<ellipse cx="89" cy="80" rx="92" ry="112" pathLength="100" stroke-dasharray="44 4 48 4" stroke-dashoffset="8"/>
+</g>
+<path d="M62.914 1.3908C67.5736 0.970164 72.6236 0.514969 74.1362 0.37966C75.6488 0.244352 81.6598 0.0818341 87.4941 0.0178568C180.014 -0.992544 203.931 40.9008 155.646 119.397C136.224 150.97 109.973 182.713 98.9606 187.939C90.124 192.133 80.6501 189.894 71.7789 181.516C48.1504 159.199 15.3121 109.549 5.32589 81.0419C-10.7987 35.012 10.0569 6.1663 62.914 1.3908Z" stroke="white" stroke-width="15" stroke-linejoin="round"/>
+</mask>
+<path mask="url(#print)" fill-rule="evenodd" clip-rule="evenodd" d="M62.914 1.3908C67.5736 0.970164 72.6236 0.514969 74.1362 0.37966C75.6488 0.244352 81.6598 0.0818341 87.4941 0.0178568C180.014 -0.992544 203.931 40.9008 155.646 119.397C136.224 150.97 109.973 182.713 98.9606 187.939C90.124 192.133 80.6501 189.894 71.7789 181.516C48.1504 159.199 15.3121 109.549 5.32589 81.0419C-10.7987 35.012 10.0569 6.1663 62.914 1.3908Z" fill="#F43F5E"/>
+</svg>
