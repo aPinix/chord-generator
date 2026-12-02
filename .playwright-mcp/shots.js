@@ -1,5 +1,6 @@
 // Takes the README's screenshots. Run it with the Playwright MCP's
 // "run code" tool against a running copy of the app (see URL below).
+// They are saved as JPEGs, which is what the README shows.
 async (page) => {
   const URL = 'http://localhost:3111/';
   const dir = '/Users/apinix/git/aPinix/apps/chord-generator/.github/assets';
@@ -63,7 +64,7 @@ async (page) => {
     if (wants(`hero-${theme}`)) {
       const { ctx, p } = await open(theme, 'acoustic_guitar_nylon');
       await load(p, 'Cmaj7');
-      await p.screenshot({ path: `${dir}/hero-${theme}.png` });
+      await p.screenshot({ path: `${dir}/hero-${theme}.jpg` });
       done.push(`hero-${theme}`);
       await ctx.close();
     }
@@ -83,7 +84,7 @@ async (page) => {
         .getByRole('button', { name: /Mute all|Open all/ })
         .boundingBox();
       await p.screenshot({
-        path: `${dir}/suggestion-${theme}.png`,
+        path: `${dir}/suggestion-${theme}.jpg`,
         clip: {
           x: Math.max(heading.x - 60, 0),
           y: callout.y - 40,
@@ -99,7 +100,7 @@ async (page) => {
       const { ctx, p } = await open(theme, 'acoustic_guitar_steel');
       await p.keyboard.press('Meta+k');
       await rest(p, 1400);
-      await p.screenshot({ path: `${dir}/browse-${theme}.png` });
+      await p.screenshot({ path: `${dir}/browse-${theme}.jpg` });
       done.push(`browse-${theme}`);
       await ctx.close();
     }
@@ -118,7 +119,7 @@ async (page) => {
         )
         .boundingBox();
       await p.screenshot({
-        path: `${dir}/tuning-${theme}.png`,
+        path: `${dir}/tuning-${theme}.jpg`,
         clip: {
           x: Math.max(menu.x - 24, 0),
           y: Math.max(menu.y - 24, 0),
@@ -137,7 +138,7 @@ async (page) => {
       await rest(p, 1600);
       const sheet = await p.getByRole('dialog').boundingBox();
       await p.screenshot({
-        path: `${dir}/export-${theme}.png`,
+        path: `${dir}/export-${theme}.jpg`,
         clip: { x: 0, y: sheet.y - 40, width: 1440, height: 900 - sheet.y + 40 },
       });
       done.push(`export-${theme}`);
@@ -151,7 +152,7 @@ async (page) => {
       });
       await p.getByRole('button', { name: /^Am, frets/ }).tap();
       await p.waitForTimeout(1800);
-      await p.screenshot({ path: `${dir}/mobile-${theme}.png` });
+      await p.screenshot({ path: `${dir}/mobile-${theme}.jpg` });
       done.push(`mobile-${theme}`);
       await ctx.close();
     }
@@ -163,7 +164,7 @@ async (page) => {
     await p.getByRole('button', { name: /Zen mode/ }).click();
     await p.mouse.move(720, 300);
     await p.waitForTimeout(2200);
-    await p.screenshot({ path: `${dir}/zen.png` });
+    await p.screenshot({ path: `${dir}/zen.jpg` });
     done.push('zen');
     await ctx.close();
   }

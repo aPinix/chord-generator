@@ -17,7 +17,7 @@
 <br />
 
 <a href=".github/assets/demo.mp4">
-  <img src=".github/assets/demo-poster.png" alt="Play the demo: picking popular chords, building a C by hand and accepting the suggested shape, changing guitar and room, switching to dark mode, browsing the library, retuning to Drop D, opening the diagram and strumming in Zen mode" width="100%" />
+  <img src=".github/assets/demo-poster.jpg" alt="Play the demo: picking popular chords, building a C by hand and accepting the suggested shape, changing guitar and room, switching to dark mode, browsing the library, retuning to Drop D, opening the diagram and strumming in Zen mode" width="100%" />
 </a>
 
 <sub><a href=".github/assets/demo.mp4">Watch the 42-second demo</a>. In the app, every chord you pick also plays.</sub>
@@ -27,8 +27,8 @@
 <br />
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.png" />
-  <img src=".github/assets/hero-light.png" alt="Fretmaker showing Cmaj7 on a nylon-string guitar in a bedroom, with numbered finger dots on the neck, the frets and notes, a search field and a row of popular chords" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.jpg" />
+  <img src=".github/assets/hero-light.jpg" alt="Fretmaker showing Cmaj7 on a nylon-string guitar in a bedroom, with numbered finger dots on the neck, the frets and notes, a search field and a row of popular chords" width="100%" />
 </picture>
 
 ## Why
@@ -50,8 +50,8 @@ Strum it, strum it slowly, or drag the pick across the strings yourself. Click a
 Placed the right frets with other fingers, or left strings open that the chord doesn't use? A small callout asks **"Is this C?"** and shows the usual shape. Point at it to try it on the fretboard, where the dots it would change are ringed with dashes, then click **Apply**, or close it.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/suggestion-dark.png" />
-  <img src=".github/assets/suggestion-light.png" alt="The 'Is this C?' callout above the neck of an electric guitar, with fingers 1, 2 and 3 previewed in dashed rings and an Apply button" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/suggestion-dark.jpg" />
+  <img src=".github/assets/suggestion-light.jpg" alt="The 'Is this C?' callout above the neck of an electric guitar, with fingers 1, 2 and 3 previewed in dashed rings and an Apply button" width="100%" />
 </picture>
 
 ### Eleven instruments, each in its own room
@@ -81,8 +81,8 @@ Search by name with <kbd>⌘</kbd> <kbd>F</kbd> (Am, G7, F#m7b5…), or open the
 The library is for six-string guitars; the basses name what you play from its notes.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/browse-dark.png" />
-  <img src=".github/assets/browse-light.png" alt="The chords library: a filter field, jump links for each key, and a grid of cards, each with a chord's name, a play button, its diagram and its frets" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/browse-dark.jpg" />
+  <img src=".github/assets/browse-light.jpg" alt="The chords library: a filter field, jump links for each key, and a grid of cards, each with a chord's name, a play button, its diagram and its frets" width="100%" />
 </picture>
 
 ### Play in other tunings
@@ -93,8 +93,8 @@ Pick a preset, or retune each string up and down. Chord names and notes follow t
   <tr>
     <td width="50%" valign="top">
       <picture>
-        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/tuning-dark.png" />
-        <img src=".github/assets/tuning-light.png" alt="The tuning menu with Drop D chosen: a left-handed switch, presets from Standard to Drop C, each with its notes, and steppers to tune each string" width="100%" />
+        <source media="(prefers-color-scheme: dark)" srcset=".github/assets/tuning-dark.jpg" />
+        <img src=".github/assets/tuning-light.jpg" alt="The tuning menu with Drop D chosen: a left-handed switch, presets from Standard to Drop C, each with its notes, and steppers to tune each string" width="100%" />
       </picture>
     </td>
     <td width="50%" valign="top">
@@ -119,15 +119,15 @@ Every chord becomes a clean diagram, ready for a lyric sheet, a lesson handout o
 Then download it, or drag it straight into any folder or document. On a phone, press and hold to save or share.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/export-dark.png" />
-  <img src=".github/assets/export-light.png" alt="The Am7 diagram preview next to its settings: name, size, format, finger numbers, colours and a Download PNG button" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/export-dark.jpg" />
+  <img src=".github/assets/export-light.jpg" alt="The Am7 diagram preview next to its settings: name, size, format, finger numbers, colours and a Download PNG button" width="100%" />
 </picture>
 
 ### Strum in Zen mode
 
 A quiet, full-screen room with nothing but the strings and a pick. Hold the mouse button, or your finger on a phone, and sweep across the strings to strum. Switch chords with keys <kbd>1</kbd>–<kbd>9</kbd> as you play.
 
-<img src=".github/assets/zen.png" alt="Zen mode: six strings across a dark green stage, the chord name G in the background, and a red pick" width="100%" />
+<img src=".github/assets/zen.jpg" alt="Zen mode: six strings across a dark green stage, the chord name G in the background, and a red pick" width="100%" />
 
 ### Keep the chords of a song
 
@@ -138,9 +138,9 @@ Save the chords you need and switch between them with <kbd>1</kbd>–<kbd>9</kbd
 The whole app works by touch, with comfortable tap targets and the same guitars and rooms.
 
 <p align="center">
-  <img src=".github/assets/mobile-light.png" alt="Fretmaker on a phone in light mode, showing Am" width="45%" />
+  <img src=".github/assets/mobile-light.jpg" alt="Fretmaker on a phone in light mode, showing Am" width="45%" />
   &nbsp;
-  <img src=".github/assets/mobile-dark.png" alt="Fretmaker on a phone in dark mode, showing Am" width="45%" />
+  <img src=".github/assets/mobile-dark.jpg" alt="Fretmaker on a phone in dark mode, showing Am" width="45%" />
 </p>
 
 ## Keyboard shortcuts
