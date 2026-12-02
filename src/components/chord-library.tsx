@@ -205,7 +205,9 @@ export const ChordLibrary = ({
         {/* The page behind, dimmed and out of focus */}
         <Dialog.Backdrop className="frost-veil fixed inset-0 z-50" />
         <Dialog.Popup
-          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 frost-panel flex-col overflow-hidden rounded-3xl text-foreground shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)]"
+          // The corners run parallel to the round close button in one of
+          // them: its radius plus the gap between it and the edge
+          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 frost-panel flex-col overflow-hidden rounded-[2.25rem] text-foreground sm:rounded-[2.75rem] shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)]"
           data-covers-scene=""
           initialFocus={searchRef}
         >
@@ -226,7 +228,7 @@ export const ChordLibrary = ({
             </div>
             <Dialog.Close
               aria-label="Close the chords library"
-              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11"
+              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground/8 text-muted-foreground transition-colors outline-none hover:bg-foreground/16 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/22 pointer-coarse:size-11"
             >
               <XIcon className="size-5" />
             </Dialog.Close>

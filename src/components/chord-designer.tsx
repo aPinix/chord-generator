@@ -16,6 +16,7 @@ import { flushSync } from 'react-dom';
 import { toast } from 'sonner';
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -943,10 +944,20 @@ export function ChordDesigner() {
       <Sheet onOpenChange={setIsDiagramOpen} open={isDiagramOpen}>
         <SheetContent
           // Frosted like the chords library, with the scene blurred behind it
-          className="frost-panel max-h-[92dvh] gap-0 overflow-y-auto rounded-t-3xl border-0 shadow-[0_-24px_64px_-20px_rgb(0_0_0/45%)]"
+          className="frost-panel max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[2.25rem] border-0 sm:rounded-t-[2.75rem] shadow-[0_-24px_64px_-20px_rgb(0_0_0/45%)]"
           data-covers-scene=""
+          showCloseButton={false}
           side="bottom"
         >
+          {/* The same round button that closes the chords library, the same
+              distance from the corner, which is rounded to run parallel
+              to it */}
+          <SheetClose
+            aria-label="Close the diagram"
+            className="absolute top-4 right-4 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-foreground/8 text-muted-foreground transition-colors outline-none hover:bg-foreground/16 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:bg-foreground/22 sm:top-6 sm:right-6 pointer-coarse:size-11"
+          >
+            <XIcon className="size-5" />
+          </SheetClose>
           <div className="container mx-auto px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
             <SheetHeader className="mb-8 max-w-xl gap-0 p-0">
               <SheetTitle className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
@@ -1350,7 +1361,7 @@ function ChordNameField({
           <button
             aria-label="Show the name on the diagram"
             aria-pressed={showName}
-            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-border transition-colors outline-none ring-inset hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-97 pointer-coarse:size-11"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/12 transition-colors outline-none ring-inset hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring active:scale-97 pointer-coarse:size-11"
             onClick={() => onShowNameChange(!showName)}
             type="button"
           >

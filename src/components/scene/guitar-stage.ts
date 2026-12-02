@@ -75,6 +75,10 @@ const TURN_SECONDS = 1.5;
 const PICK_PLANE = 0.3;
 const PICK_LENGTH = 2.1;
 const PICK_HALF_WIDTH = (PICK_LENGTH * 37) / 45 / 2;
+/** The pick's own red, and the ink its icon is printed in: dark and thin,
+ * so the rings read as the same red a shade deeper */
+const PICK_COLOR = '#f43f5e';
+const PICK_INK = 'rgb(16 37 30 / 38%)';
 // Where the pick is kept: the position of its tip, and how it is turned as
 // it lies there. With the whole head in view it is tucked under the strings
 // in the middle of it. Most screens show only the first of the head: there
@@ -305,15 +309,12 @@ export class GuitarStage {
     this.mount.add(this.mirror);
     this.scene.add(this.mount);
 
-    this.pick = new THREE.Mesh(
-      pickGeometry(),
-      new THREE.MeshPhysicalMaterial({
-        color: '#f43f5e',
-        roughness: 0.3,
-        clearcoat: 0.8,
-        clearcoatRoughness: 0.2,
-      })
-    );
+    // The two faces carry the app's icon; the edge is plain
+    const lacquer = { roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 };
+    this.pick = new THREE.Mesh(pickGeometry(), [
+      new THREE.MeshPhysicalMaterial({ map: pickPrint(), ...lacquer }),
+      new THREE.MeshPhysicalMaterial({ color: PICK_COLOR, ...lacquer }),
+    ]);
     this.model.group.add(this.pick);
 
     this.backdrop = new Backdrop(this.renderer);
@@ -1240,7 +1241,10 @@ export class GuitarStage {
     );
     this.model.dispose();
     this.pick.geometry.dispose();
-    (this.pick.material as THREE.Material).dispose();
+    for (const material of this.pick.material as THREE.MeshPhysicalMaterial[]) {
+      material.map?.dispose();
+      material.dispose();
+    }
     this.room.dispose();
     this.oldRoom?.dispose();
     this.backdrop.dispose();
@@ -1250,6 +1254,50 @@ export class GuitarStage {
 }
 
 /** A plectrum, with its tip at the origin and its body along +y */
+/**
+ * The app's icon as it is printed on the pick: rings a shade darker, centred
+ * high in the broad end. Drawn to the box the pick's outline fills, which is
+ * how its faces are mapped.
+ */
+function pickPrint() {
+  const width = 512;
+  const height = Math.round((width * PICK_LENGTH) / (PICK_HALF_WIDTH * 2));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = PICK_COLOR;
+    ctx.fillRect(0, 0, width, height);
+    // The icon's own measures: a pick 57 by 69.5, rings 7 apart and 3 thick
+    const across = width / 57;
+    const down = height / 69.5;
+    ctx.strokeStyle = PICK_INK;
+    ctx.lineWidth = 3 * across;
+    for (let ring = 0; ring < 5; ring++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        width / 2,
+        29.5 * down,
+        (5 + ring * 7) * across,
+        (6 + ring * 8) * down,
+        0,
+        0,
+        Math.PI * 2
+      );
+      ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  // A face's texture coordinates are its own x and y: the tip is at the
+  // origin, and the broad end reaches PICK_LENGTH up from it
+  texture.repeat.set(1 / (PICK_HALF_WIDTH * 2), 1 / PICK_LENGTH);
+  texture.offset.set(0.5, 0);
+  return texture;
+}
+
 function pickGeometry() {
   // The same outline as the pick in the logo, 40 by 46 units with the tip
   // at the bottom centre

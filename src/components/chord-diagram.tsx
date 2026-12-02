@@ -934,7 +934,9 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         {/* Export settings */}
         {showControls && (
           <div className="flex flex-col">
-            <dl className="divide-y divide-border border-y border-border">
+            {/* Hairlines and outlines here are a tint of the ink, not a solid
+                grey, so the glass of the sheet shows through them */}
+            <dl className="divide-y divide-foreground/10 border-y border-foreground/10">
               {nameField && <Setting label="Name">{nameField}</Setting>}
 
               <Setting
@@ -994,7 +996,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
                   />
                   <button
                     aria-label="Reset colors"
-                    className="ml-auto flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-border transition-colors outline-none ring-inset hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:scale-100 pointer-coarse:size-11"
+                    className="ml-auto flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full ring-1 ring-foreground/12 transition-colors outline-none ring-inset hover:bg-foreground/8 focus-visible:ring-2 focus-visible:ring-ring active:scale-97 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:active:scale-100 pointer-coarse:size-11"
                     disabled={isDefaultColors}
                     onClick={resetColors}
                     title="Reset colors"
@@ -1017,7 +1019,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
               </button>
               {canShare && (
                 <button
-                  className="hidden h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold ring-1 ring-border transition-colors outline-none ring-inset hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-98 pointer-coarse:flex"
+                  className="hidden h-12 cursor-pointer items-center justify-center gap-2 rounded-full px-6 text-base font-semibold ring-1 ring-foreground/12 transition-colors outline-none ring-inset hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring active:scale-98 pointer-coarse:flex"
                   onClick={shareImage}
                   type="button"
                 >

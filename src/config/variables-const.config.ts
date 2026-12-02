@@ -25,7 +25,7 @@ export const THEME_MODES: ThemeModeT[] = [
 ];
 
 // the default theme mode
-export const THEME_MODE_DEFAULT: ThemeModeT = ThemeModeE.Light;
+export const THEME_MODE_DEFAULT: ThemeModeT = ThemeModeE.System;
 
 // --------------------------------------------------
 // #PLACEHOLDEER
