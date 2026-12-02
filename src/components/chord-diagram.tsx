@@ -43,6 +43,8 @@ interface ChordDiagramProps {
   color?: string;
   /** Static only: no white card behind the lines */
   bare?: boolean;
+  /** Static only: the finger numbers' colour, where the dots are not dark */
+  fingerColor?: string;
   /** Static only: crop to part of the drawing, in its 140 × 160 units */
   viewBox?: string;
 }
@@ -137,6 +139,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
       showName = true,
       color,
       bare = false,
+      fingerColor,
       viewBox: viewBoxProp,
     },
     ref
@@ -805,7 +808,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
               {!isInBarre && <circle cx={x} cy={y} fill={ink} r={dotRadius} />}
               {shouldShowFinger && (
                 <text
-                  fill="white"
+                  fill={(isStatic && fingerColor) || 'white'}
                   fontFamily="system-ui, sans-serif"
                   fontSize={12}
                   fontWeight="bold"

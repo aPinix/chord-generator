@@ -35,6 +35,15 @@ const GRID_SIZE = 23 * 8 * 2;
 // A drag has to travel this far before it slides the neck instead of pressing
 const DRAG_THRESHOLD = 8;
 
+// The logo's five rings, from the middle out, as [rx, ry]
+const LOADER_RINGS = [
+  [5, 6],
+  [12, 14],
+  [19, 22],
+  [26, 30],
+  [33, 38],
+] as const;
+
 interface GuitarSceneProps {
   strings: StringState[];
   onStringChange: (stringIndex: number, fret: number | 'X' | 0) => void;
@@ -213,7 +222,8 @@ export function GuitarScene({
     if (muteAllRef.current) {
       stage.project(TOGGLE_X, stringY(stringCount - 1, 0), 0.2, point);
       const top = first.y <= point.y ? first : point;
-      const y = top.y - size / 2 - muteAllRef.current.offsetHeight / 2;
+      // A little clear of the button, now that it has a shape of its own
+      const y = top.y - size / 2 - muteAllRef.current.offsetHeight / 2 - 5;
       // Keep the label on screen where the nut sits close to an edge
       const half = muteAllRef.current.offsetWidth / 2;
       const x = Math.min(
@@ -730,6 +740,49 @@ export function GuitarScene({
         data-live={status === 'live' || undefined}
         ref={canvasRef}
       />
+      {/* Until the guitar is there: the logo, its rings rippling outwards */}
+      <div
+        className="pointer-events-none absolute inset-0 flex items-center justify-center transition-[opacity,visibility] duration-500 ease-out data-done:invisible data-done:opacity-0 motion-reduce:transition-none"
+        data-done={status !== 'loading' || undefined}
+        role="status"
+      >
+        {status === 'loading' && <span className="sr-only">Loading</span>}
+        <svg
+          aria-hidden="true"
+          className="scene-loader h-16 w-auto text-pick"
+          fill="none"
+          viewBox="17.5 8.5 61 73.5"
+        >
+          <mask
+            height="73.5"
+            id="loader-rings"
+            maskUnits="userSpaceOnUse"
+            width="61"
+            x="17.5"
+            y="8.5"
+          >
+            <rect fill="white" height="73.5" width="61" x="17.5" y="8.5" />
+            <g stroke="black" strokeLinecap="round" strokeWidth="3">
+              {LOADER_RINGS.map(([rx, ry], index) => (
+                <ellipse
+                  className="scene-loader-ring"
+                  cx="48"
+                  cy="40"
+                  key={rx}
+                  rx={rx}
+                  ry={ry}
+                  style={{ '--i': index } as React.CSSProperties}
+                />
+              ))}
+            </g>
+          </mask>
+          <path
+            d="M48 80C39.5 80 19.5 45.5 19.5 30C19.5 17.5 30.5 10.5 48 10.5C65.5 10.5 76.5 17.5 76.5 30C76.5 45.5 56.5 80 48 80Z"
+            fill="currentColor"
+            mask="url(#loader-rings)"
+          />
+        </svg>
+      </div>
       {/*
         The scene at rest. Whenever nothing in it is moving, this picture of
         the last frame takes the canvas's place and the canvas is hidden, so
@@ -749,8 +802,11 @@ export function GuitarScene({
         className="absolute inset-0 opacity-0 transition-opacity duration-500 group-data-settled/scene:opacity-100 group-data-swapping/scene:opacity-0! group-data-swapping/scene:duration-150 motion-reduce:transition-none"
         inert={!hasSettled}
       >
+        {/* Dark glass with white letters, like the string buttons under it:
+            it sits on the headstock, which may be pale maple or near black,
+            and neither theme's text colour reads on both */}
         <button
-          className="absolute top-0 left-0 h-6 rounded-full px-2 text-xs after:absolute after:inset-x-0 after:-top-3 after:bottom-0 font-medium whitespace-nowrap text-stage-muted underline-offset-4 transition-colors outline-none hover:text-stage-foreground hover:underline focus-visible:ring-2 focus-visible:ring-stage-foreground disabled:opacity-40 disabled:hover:no-underline"
+          className="absolute top-0 left-0 h-5.5 rounded-full bg-black/60 px-2.5 text-[0.6875rem] leading-none font-semibold whitespace-nowrap text-white transition-colors outline-none after:absolute after:-inset-x-1 after:-top-3 after:bottom-0 hover:bg-black/75 focus-visible:ring-2 focus-visible:ring-white disabled:bg-black/30 disabled:text-white/60 disabled:hover:bg-black/30"
           disabled={unfretted.length === 0}
           onClick={handleToggleAll}
           ref={muteAllRef}

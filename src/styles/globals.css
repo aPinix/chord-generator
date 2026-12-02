@@ -876,6 +876,112 @@ html:has(.scene) {
   opacity: 1;
 }
 
+/* The chords library. Its header floats over the list: chords scroll up
+   underneath it and fade away, so the two need no line between them.
+   `--head` is the header's height, measured. */
+.library-scroll {
+  --head-end: var(--head, 13rem);
+  padding-top: calc(var(--head-end) + 1.25rem);
+  scroll-padding-top: calc(var(--head-end) + 0.75rem);
+  /* Gone by the title, where they would run through the words; still there
+     round the filter and the jump links, which are solid enough to cover
+     what passes behind them; whole below the header */
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--head-end) * 0.44),
+    rgb(0 0 0 / 55%) var(--head-end),
+    black calc(var(--head-end) + 1.25rem)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--head-end) * 0.44),
+    rgb(0 0 0 / 55%) var(--head-end),
+    black calc(var(--head-end) + 1.25rem)
+  );
+}
+
+/* The paper the library's chords are printed on. It is also the colour of
+   the finger numbers, cut out of the dots, and of the header's controls. */
+:root {
+  --card-paper: #ffffff;
+}
+.dark {
+  --card-paper: #1b2a25;
+}
+
+/* The filter and the jump links: solid, so the chords passing behind them
+   do not show through their words, and raised a little above them */
+.library-pill {
+  background-color: color-mix(in srgb, var(--card-paper) 92%, transparent);
+  box-shadow:
+    0 1px 2px rgb(16 37 30 / 8%),
+    0 8px 18px -10px rgb(16 37 30 / 30%);
+}
+.dark .library-pill {
+  background-color: color-mix(in srgb, #25382f 94%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 7%),
+    0 8px 18px -10px rgb(0 0 0 / 55%);
+}
+
+/* A chord in the library: a sheet of paper lying on the glass, lifting a
+   little under the pointer */
+.chord-card {
+  background-color: color-mix(in srgb, var(--card-paper) 72%, transparent);
+  box-shadow: 0 1px 2px rgb(16 37 30 / 8%);
+}
+.chord-card:hover,
+.chord-card:has(:focus-visible) {
+  background-color: var(--card-paper);
+  box-shadow:
+    0 1px 2px rgb(16 37 30 / 8%),
+    0 14px 28px -12px rgb(16 37 30 / 35%);
+}
+.dark .chord-card {
+  background-color: color-mix(in srgb, var(--card-paper) 60%, transparent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 6%);
+}
+.dark .chord-card:hover,
+.dark .chord-card:has(:focus-visible) {
+  background-color: #25382f;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 14px 28px -12px rgb(0 0 0 / 60%);
+}
+
+/* Until the guitar is there: the logo, its rings closing over and opening
+   again from the middle out, like a note ringing. It waits a moment before
+   showing, so a guitar that loads at once is not announced. */
+.scene-loader {
+  animation: loader-in 400ms 200ms ease-out backwards;
+}
+.scene-loader-ring {
+  animation: loader-ring 1.6s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 140ms);
+}
+@keyframes loader-in {
+  from {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes loader-ring {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+  25% {
+    opacity: 0.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-loader,
+  .scene-loader-ring {
+    animation: none;
+  }
+}
+
 /* The interface arrives after the guitar, one piece after another.
    `--i` sets the order; `--from` the direction it drifts in from. */
 .scene .hud-item {
