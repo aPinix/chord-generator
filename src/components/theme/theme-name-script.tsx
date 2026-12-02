@@ -5,7 +5,7 @@ import { THEME_NAME_STORAGE_KEY } from '@/config/variables-const.config';
 export function ThemeNameScript() {
   return (
     <script
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: <explanation>
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed inline script that runs before paint; no user input reaches it
       dangerouslySetInnerHTML={{
         __html: `(function() {
           try {

@@ -207,7 +207,7 @@ export function GuitarFretboard({
         <div
           className={cn(
             'absolute z-40 -translate-y-full pb-2 transition-opacity duration-150',
-            (!position || !position.inView) && 'pointer-events-none opacity-0'
+            !position?.inView && 'pointer-events-none opacity-0'
           )}
           ref={calloutRef}
           style={
@@ -368,49 +368,47 @@ export function GuitarFretboard({
                   )}
 
                   {/* One cell per string */}
-                  {strings.map(
-                    (_, stringIndex) => {
-                      const stringState = strings[stringIndex];
-                      const isActive = stringState.fret === fretNum;
-                      const finger = isActive ? stringState.finger : undefined;
+                  {strings.map((_, stringIndex) => {
+                    const stringState = strings[stringIndex];
+                    const isActive = stringState.fret === fretNum;
+                    const finger = isActive ? stringState.finger : undefined;
 
-                      return (
-                        <button
-                          aria-label={`${stringNames[stringIndex]} string, fret ${fretNum}${
-                            isActive
-                              ? finger
-                                ? `, ${FINGER_NAMES[finger]} finger`
-                                : ', any finger'
-                              : ''
-                          }`}
-                          aria-pressed={isActive}
-                          className="group relative flex h-11 cursor-pointer touch-manipulation items-center justify-center outline-none"
-                          key={`fret-${fretNum}-string-${stringIndex}`}
-                          onClick={(e) =>
-                            handleFretClick(stringIndex, fretNum, e.shiftKey)
-                          }
-                          onContextMenu={(e) => {
-                            e.preventDefault();
-                            handleFretClick(stringIndex, fretNum, true);
-                          }}
-                          type="button"
-                        >
-                          {isActive ? (
-                            <span
-                              className="finger-dot fb-dot-in relative z-20 flex size-8 items-center justify-center rounded-full text-[1.0625rem] font-bold ring-bone select-none group-focus-visible:ring-2"
-                              data-finger={finger}
-                              // Re-run the pop when the finger changes
-                              key={finger ?? 'any'}
-                            >
-                              {finger}
-                            </span>
-                          ) : (
-                            <span className="relative z-20 size-7 rounded-full bg-bone/0 ring-2 ring-bone/0 transition-colors group-hover:bg-bone/25 group-hover:ring-bone/60 group-focus-visible:bg-bone/25 group-focus-visible:ring-bone" />
-                          )}
-                        </button>
-                      );
-                    }
-                  )}
+                    return (
+                      <button
+                        aria-label={`${stringNames[stringIndex]} string, fret ${fretNum}${
+                          isActive
+                            ? finger
+                              ? `, ${FINGER_NAMES[finger]} finger`
+                              : ', any finger'
+                            : ''
+                        }`}
+                        aria-pressed={isActive}
+                        className="group relative flex h-11 cursor-pointer touch-manipulation items-center justify-center outline-none"
+                        key={`fret-${fretNum}-string-${stringIndex}`}
+                        onClick={(e) =>
+                          handleFretClick(stringIndex, fretNum, e.shiftKey)
+                        }
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          handleFretClick(stringIndex, fretNum, true);
+                        }}
+                        type="button"
+                      >
+                        {isActive ? (
+                          <span
+                            className="finger-dot fb-dot-in relative z-20 flex size-8 items-center justify-center rounded-full text-[1.0625rem] font-bold ring-bone select-none group-focus-visible:ring-2"
+                            data-finger={finger}
+                            // Re-run the pop when the finger changes
+                            key={finger ?? 'any'}
+                          >
+                            {finger}
+                          </span>
+                        ) : (
+                          <span className="relative z-20 size-7 rounded-full bg-bone/0 ring-2 ring-bone/0 transition-colors group-hover:bg-bone/25 group-hover:ring-bone/60 group-focus-visible:bg-bone/25 group-focus-visible:ring-bone" />
+                        )}
+                      </button>
+                    );
+                  })}
 
                   {/* Fret wire */}
                   {!isLast && (

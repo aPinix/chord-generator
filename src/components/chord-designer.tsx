@@ -39,6 +39,8 @@ import {
   formatChordName,
   stringsToPattern,
 } from '@/lib/chord-data';
+import { glassPanel } from '@/lib/glass';
+import { instrumentFor, type StringFamily } from '@/lib/instruments';
 import {
   detectChord,
   getFretPattern,
@@ -47,8 +49,8 @@ import {
   splitChordName,
 } from '@/lib/notes';
 import {
-  BASS5_TUNING,
   BASS_TUNING,
+  BASS5_TUNING,
   findTuningPreset,
   isStandardTuning,
   isValidTuning,
@@ -56,16 +58,14 @@ import {
   STANDARD_TUNING,
   type TuningNotes,
 } from '@/lib/tunings';
-import { glassPanel } from '@/lib/glass';
 import { cn } from '@/lib/utils';
 import type { SavedChord, StringState } from '@/types/chord';
-import { instrumentFor, type StringFamily } from '@/lib/instruments';
 import { AndTooltip } from './and/and-tooltip';
-import { DiagramGlyph } from './glyphs';
 import { ChordDiagram } from './chord-diagram';
 import { ChordPlayer, STRUM_SPEED } from './chord-player';
 import { ChordSearch } from './chord-search';
 import { ChordStrip, SAVED_CHORD_HOTKEYS } from './chord-strip';
+import { DiagramGlyph } from './glyphs';
 import type { Strum } from './guitar-fretboard';
 import { SoundSelect, TuningMenu } from './guitar-setup';
 import { Header, HeaderTagline } from './layout/header';
@@ -285,7 +285,7 @@ export function ChordDesigner() {
   // The name follows the notes, so it stays right when the tuning changes
   const detectedName = useMemo(
     () => detectChord(strings, tuning, instrument.standard),
-    [strings, tuning]
+    [strings, tuning, instrument.standard]
   );
   // An unrecognised shape reads "Custom" rather than an old name
   const chordName = useCustom ? customName : (detectedName ?? '');
@@ -391,7 +391,14 @@ export function ChordDesigner() {
           strings: chordToStrings(usual),
         }
       : null;
-  }, [isStandard, isBlank, strings, detectedName, useCustom]);
+  }, [
+    instrument.hasChordLibrary,
+    isStandard,
+    isBlank,
+    strings,
+    detectedName,
+    useCustom,
+  ]);
 
   // One string at a time, with the chosen sound and tuning
   const handlePlayNote = useCallback(
@@ -480,7 +487,7 @@ export function ChordDesigner() {
       1000 + strum.speed * (strings.length - 1)
     );
     return () => clearTimeout(settle);
-  }, [strum]);
+  }, [strum, strings.length]);
 
   /** Put a chord on the fretboard, keeping `name` if detection disagrees. */
   const loadChord = useCallback(
@@ -494,7 +501,7 @@ export function ChordDesigner() {
         useCustom: keepName,
       });
     },
-    [tuning, setChordState]
+    [tuning, setChordState, instrument.standard]
   );
 
   // Library shapes are named for standard tuning; elsewhere the notes decide
@@ -689,7 +696,7 @@ export function ChordDesigner() {
   // A normal history step, so Undo brings the chord back
   const handleClear = useCallback(() => {
     setChordState(BLANK[family]);
-  }, [setChordState]);
+  }, [setChordState, family]);
 
   const handleCustomNameChange = useCallback(
     (value: string) => {
@@ -775,14 +782,14 @@ export function ChordDesigner() {
           isLeftHanded={isLeftHanded}
           isPreviewing={isPreviewingSuggestion && offeredSuggestion !== null}
           look={GUITAR_LOOKS[guitarType]}
+          onFingerChange={handleFingerChange}
           onGuitarShown={() => handleStrum(STRUM_SPEED.normal)}
           onPickUp={handlePickUp}
           onPluck={handlePluck}
-          onStrum={() => handleStrum(STRUM_SPEED.normal)}
-          onFingerChange={handleFingerChange}
           onSettled={handleSettled}
           onStringChange={handleStringChange}
           onStringsChange={handleStringsChange}
+          onStrum={() => handleStrum(STRUM_SPEED.normal)}
           stringNames={stringNames}
           strings={fretboardStrings}
           strum={strum}
@@ -798,7 +805,7 @@ export function ChordDesigner() {
             {/* The chord search and library are of guitar shapes: a bass
                 does without them */}
             <div
-              className="max-sm:absolute max-sm:inset-x-3 max-sm:top-2.5 max-sm:z-30 max-sm:hidden max-sm:data-open:block sm:w-80 lg:w-[26rem] short:absolute short:inset-x-3 short:top-2.5 short:z-30 short:hidden short:w-auto short:data-open:block"
+              className="max-sm:absolute max-sm:inset-x-3 max-sm:top-2.5 max-sm:z-30 max-sm:hidden sm:w-80 lg:w-[26rem] max-sm:data-open:block short:absolute short:inset-x-3 short:top-2.5 short:z-30 short:hidden short:w-auto short:data-open:block"
               data-open={isSearchOpen || undefined}
               hidden={!instrument.hasChordLibrary}
               ref={searchRef}
@@ -812,7 +819,7 @@ export function ChordDesigner() {
             </div>
             <button
               aria-label="Find a chord"
-              className="glass flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground sm:hidden short:flex"
+              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full glass outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground sm:hidden short:flex"
               hidden={!instrument.hasChordLibrary}
               onClick={openSearch}
               type="button"
@@ -834,8 +841,8 @@ export function ChordDesigner() {
             >
               <ChordHeading
                 className="short:flex short:items-center short:gap-4"
-                isRightAligned={isLeftHanded}
                 isBlank={isBlank}
+                isRightAligned={isLeftHanded}
                 name={chordName}
                 notes={soundingNotes}
                 onPlayNote={handlePlayNote}
@@ -852,7 +859,7 @@ export function ChordDesigner() {
               )}
             >
               <div
-                className="hud-item glass flex items-center rounded-full p-1"
+                className="hud-item flex items-center rounded-full p-1 glass"
                 style={{ '--from': '0px' } as React.CSSProperties}
               >
                 {editButtons}
@@ -869,11 +876,11 @@ export function ChordDesigner() {
                 activeSavedId={activeSavedId}
                 currentName={saveName}
                 currentPattern={stringsToPattern(strings)}
+                hasPopular={instrument.hasChordLibrary}
                 onClearSaved={handleClearSaved}
                 onRemoveSaved={handleRemoveSaved}
                 onSave={handleSaveChord}
                 onSelectPopular={handlePopularSelect}
-                hasPopular={instrument.hasChordLibrary}
                 onSelectSaved={handleSavedSelect}
                 saved={savedChords}
               />
@@ -883,7 +890,7 @@ export function ChordDesigner() {
               className="hud-item flex items-center justify-center gap-1.5 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:gap-2 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-6 lg:pb-5"
               style={{ '--i': 2 } as React.CSSProperties}
             >
-              <div className="glass flex items-center rounded-full p-1 lg:justify-self-start">
+              <div className="flex items-center rounded-full p-1 glass lg:justify-self-start">
                 <SoundSelect
                   onGuitarChange={(type) => {
                     setGuitarType(type);
@@ -901,7 +908,7 @@ export function ChordDesigner() {
                 />
               </div>
 
-              <div className="glass flex items-center gap-0.5 rounded-full p-1 max-lg:order-first">
+              <div className="flex items-center gap-0.5 rounded-full p-1 glass max-lg:order-first">
                 <ChordPlayer onStrum={handleStrum} />
                 <AndTooltip
                   asChild
@@ -910,7 +917,7 @@ export function ChordDesigner() {
                     <button
                       aria-keyshortcuts="Z"
                       aria-label="Zen mode"
-                      className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 compact:w-10 compact:justify-center compact:px-0 sm:pointer-coarse:h-11"
+                      className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-4 pl-3 text-sm font-medium transition-colors outline-none hover:bg-(--glass-hover) focus-visible:ring-2 focus-visible:ring-stage-foreground active:bg-stage-foreground/15 sm:pointer-coarse:h-11 compact:w-10 compact:justify-center compact:px-0"
                       onClick={() => setIsZenOpen(true)}
                       type="button"
                     >
@@ -924,7 +931,7 @@ export function ChordDesigner() {
               </div>
 
               <div className="flex items-center gap-2 lg:justify-self-end">
-                <div className="glass flex items-center rounded-full p-1 max-lg:hidden short:flex">
+                <div className="flex items-center rounded-full p-1 glass max-lg:hidden short:flex">
                   {editButtons}
                 </div>
                 <AndTooltip
@@ -934,7 +941,7 @@ export function ChordDesigner() {
                     <button
                       aria-keyshortcuts="D"
                       aria-label="Chord diagram: preview and download"
-                      className="glass nudge flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-5 pl-4 text-sm font-medium transition-colors outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground active:[--glass:var(--glass-pressed)] compact:w-12 compact:justify-center compact:px-0 sm:pointer-coarse:h-13"
+                      className="nudge flex h-12 shrink-0 cursor-pointer items-center gap-2 rounded-full pr-5 pl-4 text-sm font-medium glass transition-colors outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground active:[--glass:var(--glass-pressed)] sm:pointer-coarse:h-13 compact:w-12 compact:justify-center compact:px-0"
                       data-nudging={isNudging || undefined}
                       onAnimationEnd={(event) => {
                         // The band of light finishes first; wait for the jump
@@ -962,7 +969,7 @@ export function ChordDesigner() {
       <Sheet onOpenChange={setIsDiagramOpen} open={isDiagramOpen}>
         <SheetContent
           // Frosted like the chords library, with the scene blurred behind it
-          className="frost-panel max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[2.25rem] border-0 sm:rounded-t-[2.75rem] shadow-[0_-24px_64px_-20px_rgb(0_0_0/45%)]"
+          className="max-h-[92dvh] gap-0 overflow-y-auto rounded-t-[2.25rem] border-0 shadow-[0_-24px_64px_-20px_rgb(0_0_0/45%)] frost-panel sm:rounded-t-[2.75rem]"
           data-covers-scene=""
           showCloseButton={false}
           side="bottom"
@@ -1086,7 +1093,9 @@ function ChordHeading({
         )}
       >
         <div className="flex items-baseline gap-3">
-          <dt className="text-sm text-stage-muted max-sm:sr-only short:sr-only">Frets</dt>
+          <dt className="text-sm text-stage-muted max-sm:sr-only short:sr-only">
+            Frets
+          </dt>
           <dd className="font-semibold tracking-[0.18em] tabular-nums">
             {frets.join('')}
           </dd>
@@ -1212,7 +1221,7 @@ function FingeringSuggestion({
       {/* Points down at the chord; the fretboard sets where */}
       <span
         aria-hidden="true"
-        className="frost-panel absolute top-full left-(--arrow-x) h-1.5 w-3.5 -translate-x-1/2 [clip-path:polygon(0_0,100%_0,50%_100%)]"
+        className="absolute top-full left-(--arrow-x) h-1.5 w-3.5 -translate-x-1/2 frost-panel [clip-path:polygon(0_0,100%_0,50%_100%)]"
       />
       <button
         aria-label={description}

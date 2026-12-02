@@ -19,11 +19,7 @@ const OVERLAYS =
  * itself. The one exception is the menu the key opened. Pass `isOwnOpen`
  * while it is showing and the same key reaches `onPress` again to close it.
  */
-export function useHotkey(
-  key: string,
-  onPress: () => void,
-  isOwnOpen = false
-) {
+export function useHotkey(key: string, onPress: () => void, isOwnOpen = false) {
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     if (event.key.toLowerCase() !== key || event.repeat) return;
     if (event.metaKey || event.ctrlKey || event.altKey) return;

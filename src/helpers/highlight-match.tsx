@@ -8,7 +8,6 @@ export function highlightMatch(text: string, query: string) {
   const parts = text.split(regex);
   return parts.map((part, i) =>
     regex.test(part) ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: Array index is safe as this is a static mapping with unique positions
       <mark className="bg-transparent text-primary dark:text-pick" key={i}>
         {part}
       </mark>

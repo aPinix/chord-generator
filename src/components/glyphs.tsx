@@ -1,5 +1,5 @@
-import { cn } from '@/lib/utils';
 import type { TuningNotes } from '@/lib/tunings';
+import { cn } from '@/lib/utils';
 import type { StringState } from '@/types/chord';
 
 /**
@@ -51,7 +51,6 @@ export function TuningGlyph({ tuning, standard, className }: TuningGlyphProps) {
               'fill-current transition-[y,height,color,opacity] duration-300 ease-out motion-reduce:transition-none',
               offset !== 0 ? 'text-retuned' : 'opacity-75'
             )}
-            // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
             key={index}
             rx={width / 2}
             // Length is set in CSS, where it can be eased; attributes cannot
@@ -127,7 +126,6 @@ export function DiagramGlyph({ strings, className }: DiagramGlyphProps) {
       <g className="stroke-current opacity-50" strokeWidth={0.8}>
         {strings.map((_, index) => (
           <line
-            // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
             key={index}
             x1={left + index * gap}
             x2={left + index * gap}
@@ -137,7 +135,6 @@ export function DiagramGlyph({ strings, className }: DiagramGlyphProps) {
         ))}
         {Array.from({ length: rows }, (_, index) => (
           <line
-            // biome-ignore lint/suspicious/noArrayIndexKey: rows never reorder
             key={index}
             x1={left}
             x2={BOX - left}
@@ -163,7 +160,6 @@ export function DiagramGlyph({ strings, className }: DiagramGlyphProps) {
             <path
               className="stroke-current opacity-70"
               d={`M${x - 0.9} 1.3l1.8 1.8M${x + 0.9} 1.3l-1.8 1.8`}
-              // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
               key={index}
               strokeLinecap="round"
               strokeWidth={0.8}
@@ -176,7 +172,6 @@ export function DiagramGlyph({ strings, className }: DiagramGlyphProps) {
             className="fill-current"
             cx={x}
             cy={top + (fret - first + 0.5) * row}
-            // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
             key={index}
             r={radius}
           />

@@ -115,8 +115,7 @@ export function rateChordFromNotes(
       if (!isExact && !isRootless5) return;
 
       // Prefer the bass note as root, then a complete chord, then a simpler one
-      const mark =
-        (root === bass ? 0 : 1000) + (isExact ? 0 : 100) + rank;
+      const mark = (root === bass ? 0 : 1000) + (isExact ? 0 : 100) + rank;
       if (best && best.mark <= mark) return;
 
       const name = `${ROOT_NAMES[root]}${suffix}`;

@@ -101,7 +101,7 @@ export const ThemeModeSelector: React.FC<ThemeModeSelectorPropsT> = ({
         // Outlined like the header's other pills; the chosen theme is filled
         // like the Strum button
         <ToggleGroup
-          className="glass gap-0.5 rounded-full p-0.5"
+          className="gap-0.5 rounded-full p-0.5 glass"
           onValueChange={(value) => {
             const nextValue = value?.[0];
             if (nextValue) setTheme(nextValue);

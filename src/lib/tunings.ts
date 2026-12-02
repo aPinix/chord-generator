@@ -72,7 +72,11 @@ export const BASS5_TUNING_PRESETS: readonly TuningPreset[] = [
     notes: [22, 27, 32, 37, 42],
     flats: true,
   },
-  { id: 'whole-step-down', name: 'Whole step down', notes: [21, 26, 31, 36, 41] },
+  {
+    id: 'whole-step-down',
+    name: 'Whole step down',
+    notes: [21, 26, 31, 36, 41],
+  },
 ];
 
 /** How far a string may be retuned from standard, in semitones */

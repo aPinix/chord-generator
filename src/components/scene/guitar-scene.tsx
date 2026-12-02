@@ -182,12 +182,7 @@ export function GuitarScene({
         const a = ((fret - 1) * columns + string) * 2;
         const b = (fret * columns + string) * 2;
         const xs = [points[a], points[a + 2], points[b], points[b + 2]];
-        const ys = [
-          points[a + 1],
-          points[a + 3],
-          points[b + 1],
-          points[b + 3],
-        ];
+        const ys = [points[a + 1], points[a + 3], points[b + 1], points[b + 3]];
         const left = Math.min(...xs);
         const top = Math.min(...ys);
         cell.style.transform = `translate(${left.toFixed(1)}px,${top.toFixed(1)}px)`;
@@ -331,9 +326,7 @@ export function GuitarScene({
     // Dialogs and sheets mark themselves as covering the scene. While one is
     // up, the scene holds still.
     const watchCover = new MutationObserver(() => {
-      stage?.setCovered(
-        document.querySelector('[data-covers-scene]') !== null
-      );
+      stage?.setCovered(document.querySelector('[data-covers-scene]') !== null);
     });
     watchCover.observe(document.body, { childList: true, subtree: true });
 
@@ -476,9 +469,7 @@ export function GuitarScene({
   const pressFret = (string: number, fret: number, backwards: boolean) => {
     const current = strings[string];
     const place = (next: StringState) =>
-      onStringsChange(
-        strings.map((s, index) => (index === string ? next : s))
-      );
+      onStringsChange(strings.map((s, index) => (index === string ? next : s)));
     // Pressing the same fret goes round: nothing there, any finger, 1, 2, 3,
     // 4, and back to nothing. The right button goes round the other way.
     if (current.fret !== fret) {
@@ -692,17 +683,10 @@ export function GuitarScene({
   }
 
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: the whole scene takes the pointer: dragging the pick, and telling a drag from a press on the buttons inside it
     <div
       className="group/scene absolute inset-0 touch-none overflow-hidden select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
       data-settled={hasSettled || undefined}
-      onClickCapture={(event) => {
-        // The click that ends a drag is not a press
-        if (wasDragged.current) {
-          wasDragged.current = false;
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }}
       onAuxClick={(event) => {
         // The middle button always leaves a plain red dot, "any finger":
         // on an empty fret it puts one there, and a numbered finger turns
@@ -712,9 +696,13 @@ export function GuitarScene({
         event.preventDefault();
         pressAnyFinger(cell.string, cell.fret);
       }}
-      onMouseDown={(event) => {
-        // Where the middle button scrolls the page, it must not start to
-        if (event.button === 1 && cellOf(event.target)) event.preventDefault();
+      onClickCapture={(event) => {
+        // The click that ends a drag is not a press
+        if (wasDragged.current) {
+          wasDragged.current = false;
+          event.preventDefault();
+          event.stopPropagation();
+        }
       }}
       onContextMenu={(event) => {
         // Right-click goes round the fingers the other way
@@ -728,6 +716,10 @@ export function GuitarScene({
         if (!cell || !event.target.matches(':focus-visible')) return;
         stageRef.current?.showFrets(cell.fret, cell.fret);
       }}
+      onMouseDown={(event) => {
+        // Where the middle button scrolls the page, it must not start to
+        if (event.button === 1 && cellOf(event.target)) event.preventDefault();
+      }}
       onPointerCancel={handlePointerUp}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -739,6 +731,8 @@ export function GuitarScene({
         className="absolute inset-0 size-full opacity-0 transition-opacity duration-700 ease-out data-live:opacity-100 motion-reduce:transition-none"
         data-live={status === 'live' || undefined}
         ref={canvasRef}
+        // A picture only: the buttons laid over it are what take focus
+        tabIndex={-1}
       />
       {/* Until the guitar is there: the logo, its rings rippling outwards */}
       <div
@@ -846,12 +840,20 @@ export function GuitarScene({
                 toggleRefs.current[string] = element;
               }}
               title={
-                isMuted ? 'Muted string' : isOpen ? 'Open string' : 'Lift finger'
+                isMuted
+                  ? 'Muted string'
+                  : isOpen
+                    ? 'Open string'
+                    : 'Lift finger'
               }
               type="button"
             >
               {isMuted ? (
-                <XIcon aria-hidden="true" className="size-3.5" strokeWidth={3} />
+                <XIcon
+                  aria-hidden="true"
+                  className="size-3.5"
+                  strokeWidth={3}
+                />
               ) : (
                 <span aria-hidden="true">{name}</span>
               )}
@@ -941,10 +943,7 @@ export function GuitarScene({
         />
 
         {callout && (
-          <div
-            className="absolute top-0 left-0 z-10 pb-2"
-            ref={calloutRef}
-          >
+          <div className="absolute top-0 left-0 z-10 pb-2" ref={calloutRef}>
             {callout.node}
           </div>
         )}

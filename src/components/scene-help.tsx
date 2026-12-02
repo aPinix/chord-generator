@@ -23,7 +23,7 @@ export function SceneHelp() {
         render={
           <button
             aria-label="How it works"
-            className="glass flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground pointer-coarse:size-10"
+            className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full glass transition-colors outline-none hover:[--glass:var(--glass-lit)] focus-visible:ring-2 focus-visible:ring-stage-foreground pointer-coarse:size-10"
             type="button"
           />
         }

@@ -190,7 +190,7 @@ export function ChordSearch({ onChordSelect, className }: ChordSearchProps) {
 
   return (
     <div className={cn('relative', className)} ref={rootRef}>
-      <div className="glass flex h-11 items-center gap-2 rounded-full pr-1 pl-3.5 transition-shadow focus-within:ring-2 focus-within:ring-stage-foreground pointer-coarse:h-12">
+      <div className="flex h-11 items-center gap-2 rounded-full pr-1 pl-3.5 glass transition-shadow focus-within:ring-2 focus-within:ring-stage-foreground pointer-coarse:h-12">
         <SearchIcon className="size-4.5 shrink-0 text-stage-muted" />
         <input
           aria-activedescendant={

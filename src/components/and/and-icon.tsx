@@ -18,6 +18,7 @@ function createIcon(
   vbWidth: number = 512,
   vbHeight: number = 512
 ) {
+  // biome-ignore lint/correctness/noComponentHookFactories: called once per icon when the module loads, never during a render
   const IconComponent = forwardRef<SVGSVGElement, IconProps>(
     ({ size = 24, className, ...props }, ref) => {
       return (

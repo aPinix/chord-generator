@@ -5,13 +5,15 @@
 @custom-variant dark (&:is(.dark *));
 /* A phone on its side: the neck fills the height, so everything else packs
    into the header and the dock. */
-@custom-variant short (@media (max-height: 34rem) and (min-aspect-ratio: 4/5));
+@custom-variant short (
+  @media (max-height: 34rem) and (min-aspect-ratio: 4 / 5)
+);
 /* Either kind of small screen: dock labels give way to their icons */
 @custom-variant compact {
   @media (width < 40rem) {
     @slot;
   }
-  @media (max-height: 34rem) and (min-aspect-ratio: 4/5) {
+  @media (max-height: 34rem) and (min-aspect-ratio: 4 / 5) {
     @slot;
   }
 }
@@ -762,9 +764,9 @@ html:has(.scene) {
   background:
     linear-gradient(var(--glass), var(--glass)),
     var(--frost, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw 100dvh
-      no-repeat,
+    no-repeat,
     var(--frost-under, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw
-      100dvh no-repeat;
+    100dvh no-repeat;
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
   box-shadow: 0 12px 28px -16px rgb(0 0 0 / 40%);
@@ -775,9 +777,9 @@ html:has(.scene) {
   background:
     linear-gradient(var(--frost-tint), var(--frost-tint)),
     var(--frost, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw 100dvh
-      no-repeat,
+    no-repeat,
     var(--frost-under, none) var(--frost-x, 0px) var(--frost-y, 0px) / 100vw
-      100dvh no-repeat;
+    100dvh no-repeat;
   -webkit-backdrop-filter: var(--panel-blur);
   backdrop-filter: var(--panel-blur);
 }

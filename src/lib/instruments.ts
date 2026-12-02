@@ -1,9 +1,9 @@
 import type { GuitarType } from '@/lib/chord-audio';
 import {
-  BASS5_TUNING,
-  BASS5_TUNING_PRESETS,
   BASS_TUNING,
   BASS_TUNING_PRESETS,
+  BASS5_TUNING,
+  BASS5_TUNING_PRESETS,
   STANDARD_TUNING,
   TUNING_PRESETS,
   type TuningNotes,

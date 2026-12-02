@@ -13,7 +13,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { Switch } from '@/components/ui/switch';
 import {
   Select,
   SelectContent,
@@ -22,11 +21,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
+import { useHotkey } from '@/hooks/use-hotkey';
 import {
   GUITAR_TYPES,
   type GuitarType,
   setGuitarType,
 } from '@/lib/chord-audio';
+import { glassPanel } from '@/lib/glass';
 import type { Instrument } from '@/lib/instruments';
 import {
   findTuningPreset,
@@ -35,8 +37,6 @@ import {
   TUNING_RANGE,
   type TuningNotes,
 } from '@/lib/tunings';
-import { glassPanel } from '@/lib/glass';
-import { useHotkey } from '@/hooks/use-hotkey';
 import { cn } from '@/lib/utils';
 import { AndTooltip } from './and/and-tooltip';
 import { TuningBadge } from './glyphs';
@@ -71,6 +71,7 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
   );
 
   // Restore the saved sound after hydration to avoid an SSR mismatch
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read once on mount
   useEffect(() => {
     const saved = localStorage.getItem(GUITAR_STORAGE_KEY);
     if (saved && saved in GUITAR_TYPES) {
@@ -78,7 +79,6 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
       setGuitarType(saved as GuitarType);
       onGuitarChange?.(saved as GuitarType);
     }
-    // biome-ignore lint/correctness/useExhaustiveDependencies: read once on mount
   }, []);
 
   const handleChange = (type: GuitarType) => {
@@ -108,7 +108,7 @@ export function SoundSelect({ onGuitarChange, className }: SoundSelectProps) {
             aria-label="Guitar sound"
             className={cn(
               pill,
-              'h-10! w-auto border-0 bg-transparent pl-1.5 shadow-none dark:bg-transparent dark:hover:bg-(--glass-hover) compact:w-10! compact:justify-center compact:px-0! sm:pointer-coarse:h-11! [&_svg]:text-stage-muted! compact:[&>svg:last-child]:hidden',
+              'h-10! w-auto border-0 bg-transparent pl-1.5 shadow-none dark:bg-transparent dark:hover:bg-(--glass-hover) sm:pointer-coarse:h-11! compact:w-10! compact:justify-center compact:px-0! [&_svg]:text-stage-muted! compact:[&>svg:last-child]:hidden',
               className
             )}
           >
@@ -235,6 +235,7 @@ export function TuningMenu({
             sideOffset={8}
           >
             {/* Turns the guitar round, nut on the right */}
+            {/* biome-ignore lint/a11y/noLabelWithoutControl: the Switch inside renders its own input, which this label wraps */}
             <label className="mb-2 flex cursor-pointer items-center justify-between gap-3 border-b border-foreground/10 px-3 pt-3.5 pb-4.5 text-sm font-medium">
               Left-handed
               <Switch
@@ -307,7 +308,10 @@ export function TuningMenu({
                   const stringNumber = tuning.length - index;
                   const name = noteName(note, flats);
                   return (
-                    <li className="flex flex-col items-center" key={stringNumber}>
+                    <li
+                      className="flex flex-col items-center"
+                      key={stringNumber}
+                    >
                       <button
                         aria-label={`Tune string ${stringNumber} up, now ${name}`}
                         className={stepper}

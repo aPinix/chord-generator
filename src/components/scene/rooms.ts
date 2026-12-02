@@ -1322,9 +1322,9 @@ export class Room {
       [196, 26, 30],
       [238, 22, 34],
     ];
-    rows.forEach(([x, y, width], index) =>
-      this.poster(31 + index * 7, x, y, width)
-    );
+    rows.forEach(([x, y, width], index) => {
+      this.poster(31 + index * 7, x, y, width);
+    });
     this.wallGuitar(-24, 30, ['#7a3d16', '#2a160c'], ['#e0a04a', '#4a3018']);
     // A shelf of records, a framed photograph and plants reaching up from it
     const shelfY = 26;

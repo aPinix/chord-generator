@@ -58,7 +58,7 @@ export function ChordStrip({
     <div
       className={cn(
         // Fades out at both edges, where chords scroll off
-        'fb-scroll mx-auto flex w-max max-w-full items-center gap-1.5 overflow-x-auto px-4 py-1 [mask-image:linear-gradient(90deg,transparent,black_1rem,black_calc(100%-1rem),transparent)] sm:px-6',
+        'fb-scroll mx-auto flex w-max max-w-full items-center gap-1.5 overflow-x-auto [mask-image:linear-gradient(90deg,transparent,black_1rem,black_calc(100%-1rem),transparent)] px-4 py-1 sm:px-6',
         className
       )}
     >

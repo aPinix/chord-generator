@@ -1,8 +1,4 @@
-import {
-  findLibraryChord,
-  formatChordName,
-  readShape,
-} from '@/lib/chord-data';
+import { findLibraryChord, formatChordName, readShape } from '@/lib/chord-data';
 import { type RatedChord, rateChordFromNotes } from '@/lib/chord-namer';
 import {
   isStandardTuning,

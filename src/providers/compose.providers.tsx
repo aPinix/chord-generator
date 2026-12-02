@@ -17,6 +17,7 @@ function createProvider<TProps>(
 function composeProviders<
   TProviders extends Array<Provider<Record<string, unknown>>>,
 >(providers: TProviders): React.ComponentType<React.PropsWithChildren> {
+  // biome-ignore lint/correctness/noComponentHookFactories: called once when the module loads, to build the app's tree of providers
   const ProviderComponent: React.FunctionComponent<React.PropsWithChildren> = ({
     children,
   }) => {

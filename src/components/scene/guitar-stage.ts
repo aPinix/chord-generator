@@ -4,14 +4,8 @@ import type { StringState } from '@/types/chord';
 import { Backdrop } from './backdrop';
 import { type GuitarLook, lookKey } from './guitar-looks';
 import { GuitarModel } from './guitar-model';
+import { BRIDGE_X, fretX, type Neck, neckFor, OPEN_BUTTON_X } from './neck';
 import { Room } from './rooms';
-import {
-  BRIDGE_X,
-  fretX,
-  type Neck,
-  neckFor,
-  OPEN_BUTTON_X,
-} from './neck';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -240,7 +234,6 @@ export class GuitarStage {
   private strings: StringState[] = [];
   private isPreview = false;
 
-
   private frame = 0;
   /** True while drawing straight away, outside the browser's own frames */
   private isDrawingNow = false;
@@ -384,7 +377,8 @@ export class GuitarStage {
     // Strings no closer than a finger (or a mouse) can tell apart
     const minPitch = this.isCoarse ? 38 : 32;
     const fitWholeNeck = width / (this.neck.end + 12);
-    const fitHeight = (height * 0.46) / (this.neck.halfWidthAt(this.neck.end) * 2);
+    const fitHeight =
+      (height * 0.46) / (this.neck.halfWidthAt(this.neck.end) * 2);
     this.scale = Math.min(
       Math.max(fitWholeNeck, minPitch / this.neck.nutPitch),
       fitHeight,
@@ -403,7 +397,10 @@ export class GuitarStage {
     const range = this.panMax - this.panMin;
     const travelled = range > 0 ? (this.panTarget - this.panMin) / range : 0;
     this.panMin = -this.reach(-this.clearBefore);
-    this.panMax = Math.max(this.panMin, this.neck.end - this.reach(this.clearAfter));
+    this.panMax = Math.max(
+      this.panMin,
+      this.neck.end - this.reach(this.clearAfter)
+    );
     this.pan = this.panTarget =
       this.panMin + (this.panMax - this.panMin) * clamp(travelled, 0, 1);
 
@@ -446,11 +443,7 @@ export class GuitarStage {
           }
         }
         this.pickRest = {
-          tip: new THREE.Vector3(
-            middle - Math.sin(lean) * reach,
-            tipY,
-            -0.39
-          ),
+          tip: new THREE.Vector3(middle - Math.sin(lean) * reach, tipY, -0.39),
           turn: Math.PI + lean,
           tuck: PICK_BESIDE.tuck,
         };
@@ -459,9 +452,7 @@ export class GuitarStage {
         // edge of this neck, however wide it is
         this.pickRest = {
           ...PICK_REST_EDGE,
-          tip: PICK_REST_EDGE.tip
-            .clone()
-            .setY(-(neck.halfWidthAt(0) + 0.18)),
+          tip: PICK_REST_EDGE.tip.clone().setY(-(neck.halfWidthAt(0) + 0.18)),
         };
       }
     }
@@ -760,8 +751,7 @@ export class GuitarStage {
   /** Slide along the neck by a drag of `pixels`. Follows the finger exactly. */
   panBy(pixels: number) {
     // Mirrored, the neck runs the other way under the finger
-    const units =
-      (pixels * this.side) / (this.scale * Math.cos(this.recede));
+    const units = (pixels * this.side) / (this.scale * Math.cos(this.recede));
     this.pan = this.panTarget = clamp(
       this.pan - units,
       this.panMin,
@@ -774,8 +764,7 @@ export class GuitarStage {
   /** Let go of a drag moving at `velocity` pixels per second, and glide on. */
   fling(velocity: number) {
     const units =
-      (velocity * 0.16 * this.side) /
-      (this.scale * Math.cos(this.recede));
+      (velocity * 0.16 * this.side) / (this.scale * Math.cos(this.recede));
     this.panTarget = clamp(this.pan - units, this.panMin, this.panMax);
     this.requestFrame();
   }
@@ -852,8 +841,7 @@ export class GuitarStage {
         this.gaze.x * GAZE_X +
         2.6 * Math.sin(now * 0.13) +
         1.6 * Math.sin(now * 0.071 + 1);
-      view.position.y +=
-        this.gaze.y * GAZE_Y + 1.3 * Math.sin(now * 0.11 + 2);
+      view.position.y += this.gaze.y * GAZE_Y + 1.3 * Math.sin(now * 0.11 + 2);
     }
     view.updateMatrixWorld(true);
     return view;
@@ -1170,15 +1158,11 @@ export class GuitarStage {
     // is one more full turn about the neck, changing hands a half turn.
     const remaining = 1 - eased;
     const roll =
-      easeInOut(this.swap) * Math.PI * 2 +
-      this.side * Math.PI * Math.abs(half);
+      easeInOut(this.swap) * Math.PI * 2 + this.side * Math.PI * Math.abs(half);
     group.quaternion
       .copy(pose)
       .multiply(
-        this.scratchQuaternion.setFromAxisAngle(
-          X_AXIS,
-          roll - 2.7 * remaining
-        )
+        this.scratchQuaternion.setFromAxisAngle(X_AXIS, roll - 2.7 * remaining)
       )
       .multiply(
         this.scratchQuaternion.setFromAxisAngle(Y_AXIS, 0.8 * remaining)

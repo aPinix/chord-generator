@@ -163,7 +163,12 @@ export class Backdrop {
   }
 
   /** The tone the room is pulled towards, and how dark the corners go */
-  setGrade(wash: THREE.Color, amount: number, vignette: number, exposure: number) {
+  setGrade(
+    wash: THREE.Color,
+    amount: number,
+    vignette: number,
+    exposure: number
+  ) {
     this.finish.uniforms.uWash.value.copy(wash);
     this.finish.uniforms.uWashAmount.value = amount;
     this.finish.uniforms.uVignette.value = vignette;

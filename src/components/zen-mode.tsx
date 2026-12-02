@@ -7,17 +7,19 @@ import { pluckString, preloadChord } from '@/lib/chord-audio';
 import { splitChordName } from '@/lib/notes';
 import { cn } from '@/lib/utils';
 import type { SavedChord, StringState } from '@/types/chord';
-import { PickIcon } from './pick-icon';
 import { SAVED_CHORD_HOTKEYS } from './chord-strip';
+import { PickIcon } from './pick-icon';
 
 // String gauges in px, low string first, and how many of the lowest are
 // wound: three on a guitar, every one on a bass
-const STRING_SETS: Record<number, { gauges: readonly number[]; wound: number }> =
-  {
-    6: { gauges: [6, 5, 4, 3.25, 2.75, 2.25], wound: 3 },
-    5: { gauges: [9, 7.75, 6.5, 5.5, 4.5], wound: 5 },
-    4: { gauges: [7.75, 6.5, 5.5, 4.5], wound: 4 },
-  };
+const STRING_SETS: Record<
+  number,
+  { gauges: readonly number[]; wound: number }
+> = {
+  6: { gauges: [6, 5, 4, 3.25, 2.75, 2.25], wound: 3 },
+  5: { gauges: [9, 7.75, 6.5, 5.5, 4.5], wound: 5 },
+  4: { gauges: [7.75, 6.5, 5.5, 4.5], wound: 4 },
+};
 
 // How close a press must land to a string to pluck it without moving
 const PLUCK_REACH = 8;

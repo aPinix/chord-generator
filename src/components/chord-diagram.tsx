@@ -334,10 +334,8 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         ) {
           const finger = stringState.finger;
           const fret = stringState.fret;
-          if (!fingerPositions.has(finger)) {
-            fingerPositions.set(finger, []);
-          }
-          const positions = fingerPositions.get(finger)!;
+          const positions = fingerPositions.get(finger) ?? [];
+          fingerPositions.set(finger, positions);
           const existing = positions.find((p) => p.fret === fret);
           if (existing) {
             existing.strings.push(i);
@@ -410,7 +408,7 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         barres,
         barreStrings,
       };
-    }, [strings, svgWidth, svgHeight]);
+    }, [strings]);
 
     const {
       diagramWidth,
@@ -668,7 +666,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
                 fill={ink}
                 fontFamily="system-ui, sans-serif"
                 fontSize={16}
-                // biome-ignore lint/suspicious/noArrayIndexKey: Static array with unique positions
                 key={`label-${i}`}
                 textAnchor="middle"
                 x={x}
@@ -683,7 +680,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
                 fill={ink}
                 fontFamily="system-ui, sans-serif"
                 fontSize={16}
-                // biome-ignore lint/suspicious/noArrayIndexKey: Static array with unique positions
                 key={`label-${i}`}
                 textAnchor="middle"
                 x={x}
@@ -745,7 +741,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
         {/* Strings */}
         {strings.map((_, i) => (
           <line
-            // biome-ignore lint/suspicious/noArrayIndexKey: strings have no id but their place
             key={`string-${i}`}
             stroke={ink}
             strokeWidth={1.5}
@@ -767,7 +762,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
             <rect
               fill={ink}
               height={barreHeight}
-              // biome-ignore lint/suspicious/noArrayIndexKey: Static array with unique positions
               key={`barre-${idx}`}
               rx={barreHeight / 2}
               width={x2 - x1 + dotRadius * 2}
@@ -803,7 +797,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
             : x;
 
           return (
-            // biome-ignore lint/suspicious/noArrayIndexKey: Static array with unique positions
             <g key={`dot-${i}`}>
               {!isInBarre && <circle cx={x} cy={y} fill={ink} r={dotRadius} />}
               {shouldShowFinger && (
@@ -830,7 +823,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
             fontFamily="system-ui, sans-serif"
             fontSize={stringNames.some((n) => n.length > 1) ? 10.5 : 14}
             fontWeight="semibold"
-            // biome-ignore lint/suspicious/noArrayIndexKey: Static array with unique positions
             key={`name-${i}`}
             textAnchor="middle"
             x={startX + i * stringSpacing}
@@ -865,7 +857,6 @@ export const ChordDiagram = forwardRef<SVGSVGElement, ChordDiagramProps>(
     // Library tiles and search results: just the diagram, draggable as an image
     if (isStatic) {
       return (
-        // biome-ignore lint/a11y/noStaticElementInteractions: only prepares the draggable image
         <div
           className="relative flex h-full w-full flex-col items-center"
           onPointerEnter={() => setIsArmed(true)}

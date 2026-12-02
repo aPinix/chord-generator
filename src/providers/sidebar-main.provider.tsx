@@ -65,6 +65,11 @@ export const SidebarMainProvider = ({
   );
 };
 
+// Path-based rules. Outside the component, so they are the same arrays on
+// every render and the effect that reads them need not list them.
+const collapsedPathPartials: string[] = ['conversation'];
+const hiddenPathPartials: string[] = ['/'];
+
 const SidebarMainProviderInner = ({
   children,
   open: openProp,
@@ -86,10 +91,6 @@ const SidebarMainProviderInner = ({
   // Define your defaults
   const defaultSidebarState: SidebarState = SidebarStateE.Expanded;
   const defaultSidebarVisibility: VisibilityState = VisibilityStateE.Visible;
-
-  // Path-based rules
-  const collapsedPathPartials: string[] = ['conversation'];
-  const hiddenPathPartials: string[] = ['/'];
 
   // State Hooks
   const [sidebarState, setSidebarState] =

@@ -14,7 +14,10 @@
       "!.output",
       "!.wxt",
       "!!marketing",
-      "!components/ui"
+      "!src/components/ui",
+      "!public",
+      "!.github",
+      "!README.md"
     ]
   },
   "formatter": {
@@ -49,7 +52,7 @@
     }
   },
   "tailwind": {
-    "stylesheet": "./styles/globals.css",
+    "stylesheet": "./src/styles/globals.css",
     "attributes": [
       "class",
       "className",

@@ -28,7 +28,8 @@ export const usesFrost = () =>
 
 // What paints the frost: see the `glass`, `frost-panel` and `frost-veil`
 // utilities in globals.css. Matched loosely so variants are caught too.
-const SURFACES = '[class*="glass"], [class*="frost-panel"], [class*="frost-veil"]';
+const SURFACES =
+  '[class*="glass"], [class*="frost-panel"], [class*="frost-veil"]';
 
 /** Long edge of the blurred copy, in pixels. It is stretched over the screen. */
 const FROST_SIZE = 288;

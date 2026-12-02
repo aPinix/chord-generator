@@ -225,11 +225,11 @@ export const ChordLibrary = ({
 
       <Dialog.Portal>
         {/* The page behind, dimmed and out of focus */}
-        <Dialog.Backdrop className="frost-veil fixed inset-0 z-50" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 frost-veil" />
         <Dialog.Popup
           // The corners run parallel to the round close button in one of
           // them: its radius plus the gap between it and the edge
-          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 frost-panel flex-col overflow-hidden rounded-[2.25rem] text-foreground sm:rounded-[2.75rem] shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)]"
+          className="fixed top-1/2 left-1/2 z-50 flex h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-5xl -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[2.25rem] text-foreground shadow-[0_32px_80px_-16px_rgb(0_0_0/45%)] frost-panel transition-[opacity,scale,translate] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-ending-style:duration-200 data-starting-style:translate-y-[calc(-50%+1.5rem)] data-starting-style:scale-[0.96] data-starting-style:opacity-0 motion-reduce:transition-none sm:h-[min(54rem,calc(100dvh-4rem))] sm:w-[calc(100vw-4rem)] sm:rounded-[2.75rem]"
           data-covers-scene=""
           initialFocus={searchRef}
           style={
@@ -240,7 +240,6 @@ export const ChordLibrary = ({
         >
           {/* Over the list, not above it: chords pass underneath and fade
               away, so no line is needed to part the two */}
-          {/* biome-ignore lint/a11y/noStaticElementInteractions: passes the wheel on to the list under it */}
           <div
             className="absolute inset-x-0 top-0 z-10"
             onWheel={(e) => scrollRef.current?.scrollBy({ top: e.deltaY })}
@@ -340,10 +339,7 @@ export const ChordLibrary = ({
             )}
 
             {visibleCategories.map((category) => (
-              <section
-                id={`chord-group-${category.id}`}
-                key={category.id}
-              >
+              <section id={`chord-group-${category.id}`} key={category.id}>
                 <h3 className="font-display text-xl font-semibold tracking-tight">
                   {category.name}
                 </h3>
@@ -431,7 +427,6 @@ function ChordCard({ chord, showFingers, onSelect }: ChordCardProps) {
           className="mt-1.5 flex justify-center gap-[0.3em] font-mono text-[0.6875rem] leading-4 text-muted-foreground tabular-nums"
         >
           {chord.strings.split(' ').map((fret, index) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: strings never reorder
             <span key={index}>{fret === 'X' ? '×' : fret}</span>
           ))}
         </span>
@@ -443,7 +438,10 @@ function ChordCard({ chord, showFingers, onSelect }: ChordCardProps) {
         tabIndex={-1}
         type="button"
       >
-        <PlayIcon className="size-3 translate-x-px fill-current" strokeWidth={2} />
+        <PlayIcon
+          className="size-3 translate-x-px fill-current"
+          strokeWidth={2}
+        />
       </button>
     </div>
   );

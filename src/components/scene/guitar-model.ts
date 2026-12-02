@@ -647,7 +647,11 @@ export class GuitarModel {
       // One strip for a string; one each for a string and its partner
       const lines: [number, number, number][] = neck.pair
         ? [
-            [neck.pair.offsetAt(0), neck.pair.offsetAt(neck.end), neck.radii[index]],
+            [
+              neck.pair.offsetAt(0),
+              neck.pair.offsetAt(neck.end),
+              neck.radii[index],
+            ],
             [
               -neck.pair.offsetAt(0),
               -neck.pair.offsetAt(neck.end),
@@ -976,9 +980,7 @@ export class GuitarModel {
         this.group.add(pickup);
       }
     } else {
-      const cover = this.keep(
-        slab(roundedRect(1.5, 7.9, 0.74), 0.34, 0.1, 0)
-      );
+      const cover = this.keep(slab(roundedRect(1.5, 7.9, 0.74), 0.34, 0.1, 0));
       const pickups: [number, number][] = [
         [42.3, 0],
         [48.1, 0],
@@ -1152,7 +1154,11 @@ export class GuitarModel {
         0.08,
         0
       );
-      base.translate(BRIDGE_X + (neck.pair ? 1.1 : 0.9), 0, ACOUSTIC_TOP + 0.66);
+      base.translate(
+        BRIDGE_X + (neck.pair ? 1.1 : 0.9),
+        0,
+        ACOUSTIC_TOP + 0.66
+      );
       this.add(base, bridgeWood);
       const saddle = new THREE.BoxGeometry(0.28, 8.2, 0.5);
       saddle.rotateZ(0.05);
@@ -1181,10 +1187,7 @@ export class GuitarModel {
       // A tortoiseshell teardrop on the treble side of the soundhole
       const guard = new THREE.Shape();
       const hug = radius + 1.45;
-      guard.moveTo(
-        holeX + hug * Math.cos(2.75),
-        hug * Math.sin(2.75)
-      );
+      guard.moveTo(holeX + hug * Math.cos(2.75), hug * Math.sin(2.75));
       guard.absarc(holeX, 0, hug, 2.75, 0.5, true);
       guard.quadraticCurveTo(holeX + 9.4, 4.4, holeX + 8.6, 7.6);
       guard.quadraticCurveTo(holeX + 6.8, 12.4, holeX - 0.6, 11.9);
@@ -1227,11 +1230,7 @@ export class GuitarModel {
       return this.keep(geometry);
     };
     const along = new THREE.Vector3(1, 0, 0);
-    const span = (
-      mesh: THREE.Mesh,
-      from: THREE.Vector3,
-      to: THREE.Vector3
-    ) => {
+    const span = (mesh: THREE.Mesh, from: THREE.Vector3, to: THREE.Vector3) => {
       const direction = to.clone().sub(from);
       mesh.position.copy(from);
       mesh.scale.x = direction.length();
@@ -1360,7 +1359,11 @@ export class GuitarModel {
         );
         const towardsLight = new THREE.Vector3(0, radius * 0.42, radius * 0.5);
         const line = new THREE.Mesh(lengthwise(radius * 0.26, 48), glint);
-        span(line, nut.clone().add(towardsLight), bridge.clone().add(towardsLight));
+        span(
+          line,
+          nut.clone().add(towardsLight),
+          bridge.clone().add(towardsLight)
+        );
         line.renderOrder = 1;
         this.group.add(line);
       }

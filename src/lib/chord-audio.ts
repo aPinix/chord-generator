@@ -54,7 +54,9 @@ const TWELVE_STRING_PAIRS = [12, 12, 12, 12, 0, 0];
 
 /** How far above each string its partner sounds, or null for single strings */
 function getPairs(): readonly number[] | null {
-  return currentGuitarType === 'acoustic_guitar_12' ? TWELVE_STRING_PAIRS : null;
+  return currentGuitarType === 'acoustic_guitar_12'
+    ? TWELVE_STRING_PAIRS
+    : null;
 }
 
 // Soundfont base URL
@@ -335,9 +337,7 @@ export function playChord(
     // No hand strums evenly: the pick digs into the first strings a little
     // harder, and the gaps between strings wander by a few milliseconds
     const planned =
-      now +
-      (stringIndex * strumSpeed) / 1000 +
-      (Math.random() - 0.5) * 0.006;
+      now + (stringIndex * strumSpeed) / 1000 + (Math.random() - 0.5) * 0.006;
     const velocity = 0.82 - struck * 0.035 + (Math.random() - 0.5) * 0.12;
     struck += 1;
 

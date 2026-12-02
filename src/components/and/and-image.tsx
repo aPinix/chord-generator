@@ -112,7 +112,7 @@ export const AndImage = ({
 
   return (
     <AndSkeletonBlock enabled={skeleton}>
-      {/** biome-ignore lint/performance/noImgElement: <explanation> */}
+      {/** biome-ignore lint/performance/noImgElement: a plain image; the caller sets its size and loading */}
       <img
         alt={alt ?? `${APP_NAME} Image`}
         className={cn('h-auto w-auto object-cover', className)}
