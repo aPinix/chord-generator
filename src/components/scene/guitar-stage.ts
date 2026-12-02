@@ -1057,7 +1057,7 @@ export class GuitarStage {
       // The room starts almost in focus and melts away as the guitar arrives
       const focus = lerp(
         0.2,
-        1,
+        this.room.blur,
         this.cameraEase() - 0.4 * Math.sin(Math.PI * this.turn)
       );
       this.applyGrade();

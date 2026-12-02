@@ -8,7 +8,18 @@ import type { GuitarType } from '@/lib/chord-audio';
 export type GuitarKind = 'classical' | 'steel' | 'electric' | 'twelve' | 'bass';
 
 /** The room the guitar is shown in. Each is built in rooms.ts. */
-export type RoomSetting = 'sunroom' | 'cabin' | 'bedroom' | 'lounge' | 'garage';
+export type RoomSetting =
+  | 'den'
+  | 'stage'
+  | 'studio'
+  | 'attic'
+  | 'shop'
+  | 'loft'
+  | 'sunroom'
+  | 'cabin'
+  | 'shack'
+  | 'lounge'
+  | 'garage';
 
 export interface GuitarLook {
   kind: GuitarKind;
@@ -27,10 +38,11 @@ const TORTOISE = '#4a2016';
 
 export const GUITAR_LOOKS: Record<GuitarType, GuitarLook> = {
   // Nylon strings, slotted headstock, round soundhole
-  acoustic_guitar_nylon: { kind: 'classical', room: 'sunroom' },
+  acoustic_guitar_nylon: { kind: 'classical', room: 'den' },
   // Dreadnought: bronze strings, pin bridge, tortoise pickguard
   acoustic_guitar_steel: { kind: 'steel', room: 'cabin' },
-  // The electrics share one body and differ in their finish and their room
+  // The electrics share one body and differ in their finish. Every guitar
+  // has a room to itself: no two are shown in the same one.
   electric_guitar_jazz: {
     kind: 'electric',
     room: 'lounge',
@@ -39,13 +51,13 @@ export const GUITAR_LOOKS: Record<GuitarType, GuitarLook> = {
   },
   electric_guitar_clean: {
     kind: 'electric',
-    room: 'bedroom',
+    room: 'shack',
     body: '#e8344f',
     guard: IVORY,
   },
   electric_guitar_muted: {
     kind: 'electric',
-    room: 'bedroom',
+    room: 'studio',
     body: '#8fbfe0',
     guard: IVORY,
   },
@@ -57,31 +69,31 @@ export const GUITAR_LOOKS: Record<GuitarType, GuitarLook> = {
   },
   distortion_guitar: {
     kind: 'electric',
-    room: 'garage',
+    room: 'stage',
     body: '#1f1f22',
     guard: TORTOISE,
   },
   guitar_harmonics: {
     kind: 'electric',
-    room: 'bedroom',
+    room: 'attic',
     body: '#f3efe4',
     guard: TORTOISE,
   },
   // A dreadnought with twelve strings in six pairs, and a longer head for
   // twelve tuners
-  acoustic_guitar_12: { kind: 'twelve', room: 'cabin' },
-  // Long neck, four fat strings, one split pickup: sunburst in the garage
+  acoustic_guitar_12: { kind: 'twelve', room: 'sunroom' },
+  // Long neck, four fat strings, one split pickup: sunburst, in a record shop
   electric_bass_finger: {
     kind: 'bass',
-    room: 'garage',
+    room: 'shop',
     body: '#c8511f',
     guard: TORTOISE,
     strings: 4,
   },
-  // The five-string, in black, at home with the jazz players
+  // The five-string, in black, in a loft high over the city
   electric_bass_5: {
     kind: 'bass',
-    room: 'lounge',
+    room: 'loft',
     body: '#16171a',
     guard: IVORY,
     strings: 5,

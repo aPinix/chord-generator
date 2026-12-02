@@ -69,10 +69,17 @@ const FINISH = /* glsl */ `
   }
 `;
 
-/** Long edge of the room render, in pixels. Small on purpose. */
-const ROOM_SIZE = 576;
-/** How far each blur round reaches, in texels of the half-size buffer */
-const ROUNDS = [0.55, 1.0, 1.5, 2.0];
+/**
+ * Long edge of the room render, in pixels. Small, but large enough that a
+ * room shown nearly in focus has edges to show.
+ */
+const ROOM_SIZE = 960;
+/**
+ * How far each blur round reaches, in texels of the half-size buffer. The
+ * reaches were set for a 576 pixel render, so they grow with it: a room
+ * fully out of focus is as soft as it ever was.
+ */
+const ROUNDS = [0.55, 1.0, 1.5, 2.0].map((reach) => (reach * ROOM_SIZE) / 576);
 
 export class Backdrop {
   /** Draw this first, then the guitar over it */
