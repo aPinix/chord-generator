@@ -225,7 +225,7 @@ export const ChordLibrary = ({
 
       <Dialog.Portal>
         {/* The page behind, dimmed and out of focus */}
-        <Dialog.Backdrop className="fixed inset-0 z-50 frost-veil" />
+        <Dialog.Backdrop className="cover-screen z-50 frost-veil" />
         <Dialog.Popup
           // The corners run parallel to the round close button in one of
           // them: its radius plus the gap between it and the edge

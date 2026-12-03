@@ -171,6 +171,8 @@ export class GuitarStage {
 
   private width = 1;
   private height = 1;
+  /** How far the picture runs on above and below the stage, in CSS pixels */
+  private bleed = 0;
   private isCoarse = false;
   /** Pixels per unit of guitar at the point the camera looks at */
   private scale = 36;
@@ -324,14 +326,22 @@ export class GuitarStage {
     this.requestFrame();
   };
 
-  /** Fit the scene to the element. Sizes are in CSS pixels. */
-  setSize(width: number, height: number, isCoarse: boolean) {
+  /**
+   * Fit the scene to the element. Sizes are in CSS pixels.
+   *
+   * `bleed` is how far the canvas reaches past the element, above and below
+   * it alike. The guitar is framed for the element alone and lands just
+   * where it would without any; the extra is more of the same picture, for
+   * a browser that shows the page under its own bars.
+   */
+  setSize(width: number, height: number, isCoarse: boolean, bleed = 0) {
     if (width < 2 || height < 2) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     // Resizing a canvas wipes it. Never do it for a size it already has.
     if (
       width === this.width &&
       height === this.height &&
+      bleed === this.bleed &&
       isCoarse === this.isCoarse &&
       ratio === this.renderer.getPixelRatio()
     ) {
@@ -339,12 +349,20 @@ export class GuitarStage {
     }
     this.width = width;
     this.height = height;
+    this.bleed = bleed;
     this.isCoarse = isCoarse;
 
+    const tall = height + bleed * 2;
     this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(width, height, false);
-    this.backdrop.setSize(width, height);
+    this.renderer.setSize(width, tall, false);
+    this.backdrop.setSize(width, height, bleed);
     this.camera.aspect = width / height;
+    // The same view as ever through the middle, carried on above and below
+    if (bleed > 0) {
+      this.camera.setViewOffset(width, height, 0, -bleed, width, tall);
+    } else {
+      this.camera.clearViewOffset();
+    }
     this.camera.updateProjectionMatrix();
 
     this.frameNeck();
@@ -631,7 +649,11 @@ export class GuitarStage {
       .invert();
     const eye = this.scratch.copy(this.camera.position).applyMatrix4(toLocal);
     const through = this.scratchB
-      .set((x / this.width) * 2 - 1, 1 - (y / this.height) * 2, 0.5)
+      .set(
+        (x / this.width) * 2 - 1,
+        1 - ((y + this.bleed) / (this.height + this.bleed * 2)) * 2,
+        0.5
+      )
       .unproject(this.camera)
       .applyMatrix4(toLocal);
     const fall = through.z - eye.z;
@@ -794,7 +816,10 @@ export class GuitarStage {
       .applyMatrix4(this.model.group.matrixWorld)
       .project(this.camera);
     out.x = (this.scratch.x * 0.5 + 0.5) * this.width;
-    out.y = (-this.scratch.y * 0.5 + 0.5) * this.height;
+    // The camera sees the bleed too: take it off again
+    out.y =
+      (-this.scratch.y * 0.5 + 0.5) * (this.height + this.bleed * 2) -
+      this.bleed;
     return out;
   }
 

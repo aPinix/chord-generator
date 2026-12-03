@@ -237,7 +237,7 @@ export function ZenMode({
     <Dialog.Root onOpenChange={onOpenChange} open={open}>
       <Dialog.Portal>
         <Dialog.Popup
-          className="zen-stage fixed inset-0 z-50 flex flex-col overflow-hidden outline-none select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] data-open:animate-in data-open:duration-300 data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
+          className="zen-stage cover-screen z-50 flex flex-col overflow-hidden outline-none select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] data-open:animate-in data-open:duration-300 data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
           data-covers-scene=""
           onKeyDown={handleKeyDown}
         >

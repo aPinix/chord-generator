@@ -330,6 +330,17 @@ export function GuitarScene({
     });
     watchCover.observe(document.body, { childList: true, subtree: true });
 
+    // The canvas is the size of the scene, plus whatever the page lets it
+    // run on above and below (the `--bleed` in globals.css)
+    const resize = () => {
+      stage?.setSize(
+        root.clientWidth,
+        root.clientHeight,
+        coarse.matches,
+        Math.max(-canvas.offsetTop, 0)
+      );
+    };
+
     const start = async () => {
       try {
         const [{ GuitarStage: Stage }] = await Promise.all([
@@ -355,7 +366,7 @@ export function GuitarScene({
         stage.setMirrored(latest.current.isLeftHanded);
         stageRef.current = stage;
         stage.setStrings(latest.current.strings, latest.current.isPreviewing);
-        stage.setSize(root.clientWidth, root.clientHeight, coarse.matches);
+        resize();
         setStatus('live');
         if (reducedMotion) settle();
       } catch (error) {
@@ -368,10 +379,9 @@ export function GuitarScene({
     };
     start();
 
-    const observer = new ResizeObserver(() => {
-      stage?.setSize(root.clientWidth, root.clientHeight, coarse.matches);
-    });
+    const observer = new ResizeObserver(resize);
     observer.observe(root);
+    observer.observe(canvas);
 
     // Scrolling slides along the neck; nothing else here scrolls
     const handleWheel = (event: WheelEvent) => {
@@ -685,7 +695,7 @@ export function GuitarScene({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the whole scene takes the pointer: dragging the pick, and telling a drag from a press on the buttons inside it
     <div
-      className="group/scene absolute inset-0 touch-none overflow-hidden select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
+      className="group/scene absolute inset-0 touch-none select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
       data-settled={hasSettled || undefined}
       onAuxClick={(event) => {
         // The middle button always leaves a plain red dot, "any finger":
@@ -728,7 +738,7 @@ export function GuitarScene({
     >
       <canvas
         aria-hidden="true"
-        className="absolute inset-0 size-full opacity-0 transition-opacity duration-700 ease-out data-live:opacity-100 motion-reduce:transition-none"
+        className="scene-picture opacity-0 transition-opacity duration-700 ease-out data-live:opacity-100 motion-reduce:transition-none"
         data-live={status === 'live' || undefined}
         ref={canvasRef}
         // A picture only: the buttons laid over it are what take focus
@@ -786,7 +796,7 @@ export function GuitarScene({
       <img
         alt=""
         aria-hidden="true"
-        className="invisible absolute inset-0 size-full"
+        className="scene-picture invisible"
         draggable={false}
         ref={stillRef}
       />

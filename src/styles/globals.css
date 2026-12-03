@@ -719,6 +719,47 @@ html:has(.scene) {
   overflow: hidden;
 }
 
+/*
+  Safari on an iPhone lays its bars over the page, and shows through them
+  whatever part of the page lies beyond the screen's edge: a flat colour if
+  there is none. So there, the page is made a little taller than the screen
+  and held scrolled to its middle, with `--bleed` to spare above and below
+  (lib/bleed.ts measures it and does the holding). The scene's picture runs
+  out into that margin; everything else keeps to the screen.
+*/
+:root {
+  --bleed: 0px;
+}
+main {
+  padding-block: var(--bleed);
+}
+.scene-picture {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--bleed) * -1);
+  width: 100%;
+  height: calc(100% + var(--bleed) * 2);
+}
+
+/*
+  For what lies over the whole screen: the veil behind a dialog, Zen mode.
+  Anything fixed that touches the screen's edge makes Safari paint its bars
+  a flat colour again. Where the page bleeds, these cover the page instead,
+  margins and all, which comes to the same thing as the page is held still;
+  the padding keeps what is inside them on the screen.
+*/
+@utility cover-screen {
+  position: fixed;
+  inset: 0;
+
+  :root[data-bleed] & {
+    position: absolute;
+    bottom: auto;
+    height: calc(100dvh + var(--bleed) * 2);
+    padding-block: var(--bleed);
+  }
+}
+
 .scene {
   /* Shown until the room has been drawn, in the room's own tones */
   background:
@@ -866,10 +907,12 @@ html:has(.scene) {
   content: '';
   position: absolute;
   inset-inline: 0;
-  bottom: 0;
+  /* It goes with the picture out past the foot of the scene, at full
+     strength there, so it does not end in a line */
+  bottom: calc(var(--bleed) * -1);
   z-index: -1;
-  height: 13rem;
-  background: linear-gradient(to top, var(--scrim), transparent);
+  height: calc(13rem + var(--bleed));
+  background: linear-gradient(to top, var(--scrim) var(--bleed), transparent);
   pointer-events: none;
   opacity: 0;
   transition: opacity 800ms ease-out;

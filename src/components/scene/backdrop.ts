@@ -46,6 +46,8 @@ const FINISH = /* glsl */ `
   uniform float uWashAmount;
   uniform float uVignette;
   uniform float uExposure;
+  // The stage within the picture, bottom to top: where it starts, how tall
+  uniform vec2 uStage;
   varying vec2 vUv;
   void main() {
     vec3 color = texture2D(tMap, vUv).rgb;
@@ -54,7 +56,10 @@ const FINISH = /* glsl */ `
     color *= uExposure;
     // Pull everything towards one tone, so text over it stays readable
     color = mix(color, uWash, uWashAmount);
-    float edge = smoothstep(0.25, 0.85, length(vUv - 0.5));
+    // Measured across the stage, so it darkens the same corners whether or
+    // not the picture runs on past them
+    vec2 onStage = vec2(vUv.x, (vUv.y - uStage.x) / uStage.y);
+    float edge = smoothstep(0.25, 0.85, length(onStage - 0.5));
     color *= 1.0 - uVignette * edge;
     gl_FragColor = vec4(color, 1.0);
     #include <tonemapping_fragment>
@@ -143,6 +148,7 @@ export class Backdrop {
         uWashAmount: { value: 0 },
         uVignette: { value: 0 },
         uExposure: { value: 1 },
+        uStage: { value: new THREE.Vector2(0, 1) },
       },
       depthTest: false,
       depthWrite: false,
@@ -152,10 +158,17 @@ export class Backdrop {
     this.scene.add(this.quad);
   }
 
-  setSize(width: number, height: number) {
+  /**
+   * Size the room render for a stage of `width` by `height`, with `bleed`
+   * more picture above and below it. The stage keeps the detail it would
+   * have had alone.
+   */
+  setSize(width: number, height: number, bleed = 0) {
+    const tall = height + bleed * 2;
     const scale = ROOM_SIZE / Math.max(width, height);
     const w = Math.max(Math.round(width * scale), 2);
-    const h = Math.max(Math.round(height * scale), 2);
+    const h = Math.max(Math.round(tall * scale), 2);
+    this.finish.uniforms.uStage.value.set(bleed / tall, height / tall);
     this.room.setSize(w, h);
     this.ping.setSize(Math.ceil(w / 2), Math.ceil(h / 2));
     this.pong.setSize(Math.ceil(w / 2), Math.ceil(h / 2));

@@ -14,6 +14,7 @@ import {
   APP_URL,
 } from '@/config/variables.config';
 import { DEBUG_REACT_SCAN } from '@/config/variables-const.config';
+import { BLEED_HOLD_SCRIPT, BLEED_SCRIPT } from '@/lib/bleed';
 import { FROST_SCRIPT } from '@/lib/frost';
 import '../styles/globals.css';
 
@@ -98,6 +99,12 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: FROST_SCRIPT }}
           id="frost-script"
         />
+        {/* Before the first paint: how far the scene runs under Safari's bars */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string of our own
+          dangerouslySetInnerHTML={{ __html: BLEED_SCRIPT }}
+          id="bleed-script"
+        />
         {DEBUG_REACT_SCAN && (
           <Script
             crossOrigin="anonymous"
@@ -111,9 +118,13 @@ export default function RootLayout({
       >
         <Providers>
           <ThemeColorMeta />
-          <main className="flex flex-1 flex-col overflow-x-clip">
-            {children}
-          </main>
+          <main className="flex flex-1 flex-col overflow-clip">{children}</main>
+          {/* The page is there to scroll now: put it where it is held */}
+          <script
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed string of our own
+            dangerouslySetInnerHTML={{ __html: BLEED_HOLD_SCRIPT }}
+            id="bleed-hold-script"
+          />
           <Toaster position="bottom-center" />
         </Providers>
       </body>
