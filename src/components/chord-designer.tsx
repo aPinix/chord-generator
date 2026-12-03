@@ -755,7 +755,7 @@ export function ChordDesigner() {
     <>
       <section
         aria-label="Fretboard"
-        className="scene relative h-dvh text-stage-foreground"
+        className="scene relative h-screen text-stage-foreground"
         data-ready={isReady || undefined}
       >
         <GuitarScene

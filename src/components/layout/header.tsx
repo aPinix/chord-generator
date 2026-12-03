@@ -45,7 +45,7 @@ export const Header = ({ children, className }: HeaderProps) => {
  */
 export const HeaderTagline = () => {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 px-4 pt-3 max-xl:hidden sm:px-6 sm:pt-4">
+    <div className="hud-beside pointer-events-none absolute inset-x-0 top-0 px-4 pt-3 max-xl:hidden sm:px-6 sm:pt-4">
       {/* As tall as the header's row, which the search field sets */}
       <div className="flex h-11 items-center gap-2.5 pointer-coarse:h-12">
         <span aria-hidden="true" className="size-8 shrink-0" />

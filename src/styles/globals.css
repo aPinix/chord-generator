@@ -110,7 +110,8 @@
   --font-mono: var(--font-family-mono), ui-monospace, monospace;
 
   /* app: spacing */
-  --spacing-screen: 100dvh;
+  /* the height of the screen: see `--short` */
+  --spacing-screen: calc(100dvh + var(--short));
 }
 
 /* --------------------------------------------------
@@ -652,12 +653,12 @@
 .zen-stage {
   --zen-ink: #e6f4ed;
   --zen-muted: #86a99a;
-  background: radial-gradient(
-    120% 80% at 50% 45%,
-    #153a2e 0%,
-    #0b1f18 55%,
-    #06120e 100%
-  );
+  /* The flat colour under the gradient is never seen. An iPhone reads it to
+     tint its status bar, and with none to read it takes the page's own
+     colour: a pale band over this dark room. */
+  background:
+    radial-gradient(120% 80% at 50% 45%, #153a2e 0%, #0b1f18 55%, #06120e 100%),
+    #0b1f18;
   color: var(--zen-ink);
 }
 
@@ -742,6 +743,42 @@ main {
 }
 
 /*
+  Opened from an iPhone's Home Screen the site is an app of its own, and the
+  page runs under the status bar and the home indicator. Two things follow.
+
+  The phone lays the page out as if it began below the status bar, though it
+  begins at the top of the screen, so the page stops short of the foot of the
+  screen by the height of that bar. `--short` is that shortfall, to be added
+  back; it is nothing in a browser tab or on any other device.
+
+  And what must stay readable keeps inside the `--safe-*` margins: clear of
+  the status bar and the Dynamic Island, the home indicator, and the island
+  again at the side when the phone is turned. `--room` is the height left
+  between them and `--room-middle` its middle, for what is centred.
+*/
+:root {
+  --short: 0px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --room: calc(100dvh + var(--short) - var(--safe-top) - var(--safe-bottom));
+  --room-middle: calc(var(--safe-top) + var(--room) / 2);
+}
+@media (display-mode: standalone) {
+  :root {
+    --short: calc(100lvh - 100dvh);
+  }
+}
+/* The interface moves in from the edges; the picture behind it does not */
+.scene .hud,
+.scene .hud-beside {
+  top: var(--safe-top);
+  right: var(--safe-right);
+  left: var(--safe-left);
+}
+
+/*
   For what lies over the whole screen: the veil behind a dialog, Zen mode.
   Anything fixed that touches the screen's edge makes Safari paint its bars
   a flat colour again. Where the page bleeds, these cover the page instead,
@@ -751,6 +788,7 @@ main {
 @utility cover-screen {
   position: fixed;
   inset: 0;
+  bottom: calc(var(--short) * -1);
 
   :root[data-bleed] & {
     position: absolute;
@@ -906,7 +944,9 @@ main {
 .scene .hud::before {
   content: '';
   position: absolute;
-  inset-inline: 0;
+  /* Edge to edge, though the interface it shades stands in from the sides */
+  right: calc(var(--safe-right) * -1);
+  left: calc(var(--safe-left) * -1);
   /* It goes with the picture out past the foot of the scene, at full
      strength there, so it does not end in a line */
   bottom: calc(var(--bleed) * -1);

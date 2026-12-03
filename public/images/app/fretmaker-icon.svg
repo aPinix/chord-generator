@@ -1,0 +1,25 @@
+<svg fill="none" height="1024" viewBox="0 0 1024 1024" width="1024"
+  xmlns="http://www.w3.org/2000/svg">
+  <title>Fretmaker App Icon</title>
+  <defs>
+    <linearGradient gradientUnits="userSpaceOnUse" id="stage" x1="512" x2="512" y1="0" y2="1024">
+      <stop offset="0" stop-color="#DDF2E8" />
+      <stop offset="1" stop-color="#B4DCCB" />
+    </linearGradient>
+    <mask height="73.5" id="rings" maskUnits="userSpaceOnUse" width="61" x="17.5" y="8.5">
+      <rect fill="white" height="73.5" width="61" x="17.5" y="8.5" />
+      <g stroke="black" stroke-linecap="round" stroke-width="3">
+        <ellipse cx="48" cy="40" rx="5" ry="6" />
+        <ellipse cx="48" cy="40" rx="12" ry="14" />
+        <ellipse cx="48" cy="40" rx="19" ry="22" />
+        <ellipse cx="48" cy="40" rx="26" ry="30" />
+        <ellipse cx="48" cy="40" rx="33" ry="38" />
+      </g>
+    </mask>
+  </defs>
+  <rect fill="url(#stage)" height="1024" width="1024" />
+  <!-- The logo's pick, 60% of the height, its outline centred on the square -->
+  <g transform="translate(512 512) scale(8.84) translate(-48 -45.25)">
+    <path d="M48 80C39.5 80 19.5 45.5 19.5 30C19.5 17.5 30.5 10.5 48 10.5C65.5 10.5 76.5 17.5 76.5 30C76.5 45.5 56.5 80 48 80Z" fill="#F43F5E" mask="url(#rings)" />
+  </g>
+</svg>

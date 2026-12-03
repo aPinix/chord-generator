@@ -9,6 +9,16 @@ export const APP_DESCRIPTION: string =
 export const APP_FAVICON_LIGHT: string = '/images/app/fretmaker-logo.svg';
 export const APP_FAVICON_DARK: string = '/images/app/fretmaker-logo.svg';
 
+// the Home Screen icons: the logo on the stage's green, with no transparency,
+// drawn from fretmaker-icon.svg. A phone rounds the corners itself.
+export const APP_ICON_APPLE: string = '/images/app/fretmaker-icon-180.png';
+export const APP_ICON_192: string = '/images/app/fretmaker-icon-192.png';
+export const APP_ICON_512: string = '/images/app/fretmaker-icon-512.png';
+
+// the stage's green in the light theme: what a phone shows round the app
+// before the page has loaded
+export const APP_THEME_COLOR: string = '#c3e5d7';
+
 // the social media preview image
 export const APP_SOCIAL_IMAGE: string = '/images/app/fretmaker-social.jpg';
 export const APP_URL: string = 'https://fretmaker.vercel.app';

@@ -9,8 +9,10 @@ import {
   APP_DESCRIPTION,
   APP_FAVICON_DARK,
   APP_FAVICON_LIGHT,
+  APP_ICON_APPLE,
   APP_NAME,
   APP_SOCIAL_IMAGE,
+  APP_THEME_COLOR,
   APP_URL,
 } from '@/config/variables.config';
 import { DEBUG_REACT_SCAN } from '@/config/variables-const.config';
@@ -75,12 +77,24 @@ export const metadata: Metadata = {
         href: APP_FAVICON_DARK,
       },
     ],
+    // The Home Screen icon on an iPhone or iPad
+    apple: [{ url: APP_ICON_APPLE, sizes: '180x180', type: 'image/png' }],
+  },
+  // Added to the Home Screen it opens as an app of its own, with the scene
+  // running up under the status bar
+  appleWebApp: {
+    capable: true,
+    title: APP_NAME,
+    statusBarStyle: 'black-translucent',
   },
 };
 
 // Matches the stage; ThemeColorMeta keeps it in step with the theme toggle
 export const viewport: Viewport = {
-  themeColor: '#c3e5d7',
+  themeColor: APP_THEME_COLOR,
+  // As an app the page runs to every edge of the screen; the interface keeps
+  // clear of the status bar and the home indicator itself
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({

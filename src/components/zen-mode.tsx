@@ -24,6 +24,9 @@ const STRING_SETS: Record<
 // How close a press must land to a string to pluck it without moving
 const PLUCK_REACH = 8;
 
+/** The room's colour, for the browser to tint its own bars with */
+const ROOM_COLOR = '#0b1f18';
+
 interface ZenModeProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -85,6 +88,21 @@ export function ZenMode({
       pointers.current.clear();
       setHasPlayed(false);
     }
+  }, [open]);
+
+  // The browser tints its bars, and an iPhone its status bar, with the page's
+  // theme colour: the pale stage, by day. Over this dark room that shows as a
+  // pale band along the top, so the room gives its own colour while it is
+  // open. Of several such tags the first one counts, so this one goes first
+  // and the page's own is left as it is.
+  useEffect(() => {
+    if (!open) return;
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = ROOM_COLOR;
+    meta.dataset.zen = '';
+    document.head.prepend(meta);
+    return () => meta.remove();
   }, [open]);
 
   const pluck = useCallback(
@@ -313,7 +331,7 @@ export function ZenMode({
           </div>
 
           {/* Top: what is playing, and the way out */}
-          <div className="pointer-events-none relative z-10 flex items-start justify-between gap-4 p-4 sm:p-6">
+          <div className="pointer-events-none relative z-10 mt-(--safe-top) flex items-start justify-between gap-4 p-4 sm:p-6">
             <div aria-live="polite" className="min-w-0">
               <p className="truncate font-display text-3xl leading-none font-bold">
                 <span className="sr-only">Playing </span>

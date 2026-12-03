@@ -17,8 +17,9 @@ export function ThemeColorMeta() {
       .trim();
     if (!stage) return;
 
+    // Zen mode puts a tag of its own in front while it is open: not that one
     let meta = document.querySelector<HTMLMetaElement>(
-      'meta[name="theme-color"]'
+      'meta[name="theme-color"]:not([data-zen])'
     );
     if (!meta) {
       meta = document.createElement('meta');
