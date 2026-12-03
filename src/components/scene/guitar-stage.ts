@@ -74,16 +74,19 @@ const PICK_HALF_WIDTH = (PICK_LENGTH * 37) / 45 / 2;
 const PICK_COLOR = '#f43f5e';
 const PICK_INK = 'rgb(16 37 30 / 38%)';
 // Where the pick is kept: the position of its tip, and how it is turned as
-// it lies there. With the whole head in view it is tucked under the strings
-// in the middle of it. Most screens show only the first of the head: there
-// it lies on the lower half, tip pushed under the low strings, beside the
-// open-string buttons. A phone has no room beside them, so it waits just
-// below them, off the edge of the neck.
+// it lies there. It is always held down by the strings. With the whole head
+// in view it is tucked under them in the middle of it. Most screens show
+// only the first of the head: there it lies on the lower half, tip pushed
+// under the low strings, beside the open-string buttons. A phone has no room
+// beside them, so it goes straight in under the low strings behind the nut,
+// its broad end left out past the edge of the neck.
 interface PickRest {
   tip: THREE.Vector3;
   turn: number;
   /** How far short of home a tossed pick comes down, to be slid in */
   tuck: number;
+  /** How far along the pick from its tip, as a share, its handle sits */
+  grip: number;
 }
 const PICK_REST_HEAD: PickRest = {
   // Clear of the open-string buttons, which stand just behind the nut
@@ -91,17 +94,18 @@ const PICK_REST_HEAD: PickRest = {
   turn: -2.2,
   // Far enough to be pushed in under the strings
   tuck: 1.2,
-};
-const PICK_REST_EDGE: PickRest = {
-  tip: new THREE.Vector3(OPEN_BUTTON_X, -2.75, -0.39),
-  turn: Math.PI,
-  // Nothing to go under: it only settles
-  tuck: 0.3,
+  grip: 0.5,
 };
 // Beside the buttons: the middle of the pick's broad end sits between
 // `far`, a comfortable gap from them, and `near`, all but touching, as the
 // screen's edge closes in. The tip leans in towards the head.
 const PICK_BESIDE = { far: -2.62, lean: 0.15, tipAbove: 0.78, tuck: 0.6 };
+// Under the buttons: the tip reaches most of the way to the second string,
+// so the lowest lies across the pick. It comes down clear of the neck and is
+// pushed in, and it is taken by the broad end, below the lowest button.
+const PICK_UNDER = { tipAbove: 0.7, tuck: 1.25, grip: 0.74 };
+/** How far from the tip the pick is at its broadest, as a share */
+const PICK_BROAD = 0.7;
 // Let go, the pick is tossed back: up and over the strings, down beside where
 // it is kept, then slid home tip first. This is the share of the time it
 // spends in the air.
@@ -444,33 +448,36 @@ export class GuitarStage {
       const near = OPEN_BUTTON_X - button - 0.62;
       const edge = -(this.panMin + this.reach(-(width / 2 - 6)));
       const middle = Math.max(PICK_BESIDE.far, PICK_HALF_WIDTH - edge);
+      const low = neck.stringY(neck.strings - 1, 0);
       if (middle <= near) {
         const { lean } = PICK_BESIDE;
-        const reach = PICK_LENGTH * 0.7;
-        let tipY = neck.stringY(neck.strings - 1, 0) + PICK_BESIDE.tipAbove;
-        // An electric's first tuning post stands where the broad end would
-        // lie: the pick moves up the head until it is clear of it
-        const broadY = () => tipY - Math.cos(lean) * reach;
-        for (const post of this.model.posts) {
-          const clear = PICK_HALF_WIDTH + post.radius + 0.06;
-          const across = Math.abs(post.x - middle);
-          if (across >= clear) continue;
-          const rise = Math.sqrt(clear * clear - across * across);
-          if (Math.abs(broadY() - post.y) < rise) {
-            tipY += post.y + rise - broadY();
-          }
-        }
+        const tipY = this.clearOfPosts(
+          middle,
+          low + PICK_BESIDE.tipAbove,
+          lean
+        );
         this.pickRest = {
-          tip: new THREE.Vector3(middle - Math.sin(lean) * reach, tipY, -0.39),
+          tip: new THREE.Vector3(
+            middle - Math.sin(lean) * PICK_LENGTH * PICK_BROAD,
+            tipY,
+            -0.39
+          ),
           turn: Math.PI + lean,
           tuck: PICK_BESIDE.tuck,
+          grip: 0.5,
         };
       } else {
-        // A phone has no room beside the buttons: it waits just off the
-        // edge of this neck, however wide it is
+        // A phone has no room beside the buttons: the pick lies under them,
+        // pushed in beneath the low strings
         this.pickRest = {
-          ...PICK_REST_EDGE,
-          tip: PICK_REST_EDGE.tip.clone().setY(-(neck.halfWidthAt(0) + 0.18)),
+          tip: new THREE.Vector3(
+            OPEN_BUTTON_X,
+            this.clearOfPosts(OPEN_BUTTON_X, low + PICK_UNDER.tipAbove, 0),
+            -0.39
+          ),
+          turn: Math.PI,
+          tuck: PICK_UNDER.tuck,
+          grip: PICK_UNDER.grip,
         };
       }
     }
@@ -480,6 +487,25 @@ export class GuitarStage {
       this.pickFlight = null;
       this.pickLift = this.pickStand = 0;
     }
+  }
+
+  /**
+   * How high the tip of a pick lying on the lower half of the head has to be
+   * for its broad end, at `middle` along the neck, to miss the tuning posts.
+   * An electric's first post stands where the broad end would lie: the pick
+   * moves up the head until it is clear of it.
+   */
+  private clearOfPosts(middle: number, tipY: number, lean: number) {
+    const drop = Math.cos(lean) * PICK_LENGTH * PICK_BROAD;
+    let y = tipY;
+    for (const post of this.model.posts) {
+      const clear = PICK_HALF_WIDTH + post.radius + 0.06;
+      const across = Math.abs(post.x - middle);
+      if (across >= clear) continue;
+      const rise = Math.sqrt(clear * clear - across * across);
+      if (Math.abs(y - drop - post.y) < rise) y = post.y + rise + drop;
+    }
+    return y;
   }
 
   /**
@@ -617,12 +643,12 @@ export class GuitarStage {
 
   /** Where the pick is kept, on screen, in CSS pixels. */
   projectPickRest(out: { x: number; y: number }) {
-    // The middle of the pick, half its length along from the tip
-    const { tip, turn } = this.pickRest;
-    const half = PICK_LENGTH * 0.5;
+    // The part of the pick that is clear to take hold of
+    const { tip, turn, grip } = this.pickRest;
+    const along = PICK_LENGTH * grip;
     return this.project(
-      tip.x - Math.sin(turn) * half,
-      tip.y + Math.cos(turn) * half,
+      tip.x - Math.sin(turn) * along,
+      tip.y + Math.cos(turn) * along,
       tip.z,
       out
     );

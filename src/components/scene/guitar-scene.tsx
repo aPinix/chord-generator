@@ -838,7 +838,10 @@ export function GuitarScene({
                 // An open string reads clearly, a fretted one is dimmed, a
                 // muted one turns red.
                 'absolute top-0 left-0 flex items-center justify-center rounded-full text-[0.8125rem] leading-none font-bold text-white transition-colors outline-none after:absolute after:-inset-1.5 focus-visible:ring-2 focus-visible:ring-white',
-                isMuted && 'bg-pick/90 hover:bg-pick',
+                // The shadow lifts it off the pick, which is the same red and
+                // can lie under the lowest button
+                isMuted &&
+                  'bg-pick/90 shadow-[0_1px_5px_rgb(0_0_0/0.45)] hover:bg-pick',
                 isOpen && 'bg-black/60 hover:bg-black/75',
                 !isMuted &&
                   !isOpen &&
