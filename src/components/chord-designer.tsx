@@ -73,6 +73,7 @@ import { PickIcon } from './pick-icon';
 import { DEFAULT_GUITAR, GUITAR_LOOKS } from './scene/guitar-looks';
 import { GuitarScene } from './scene/guitar-scene';
 import { SceneHelp } from './scene-help';
+import { SoundNotice } from './sound-notice';
 import { ThemeModeSelector } from './theme/theme-mode-selector';
 import { ZenMode } from './zen-mode';
 
@@ -963,6 +964,7 @@ export function ChordDesigner() {
             </div>
           </div>
         </div>
+        <SoundNotice />
       </section>
 
       {/* The diagram rises from below the scene */}

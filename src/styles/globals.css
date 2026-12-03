@@ -438,6 +438,62 @@
   animation: nudge-shine 0.8s ease-in-out 0.1s 2 both;
 }
 
+/* The word that the sound is off: it rises into the middle of the scene,
+   and its sign keeps a slow pulse so the eye finds it mid-strum */
+.sound-notice {
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.94;
+  translate: 0 0.5rem;
+  transition:
+    opacity 0.18s ease-in,
+    scale 0.18s ease-in,
+    translate 0.18s ease-in,
+    visibility 0s 0.18s;
+}
+.sound-notice[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  translate: 0 0;
+  transition:
+    opacity 0.26s cubic-bezier(0.2, 0.8, 0.2, 1),
+    scale 0.34s cubic-bezier(0.3, 1.4, 0.5, 1),
+    translate 0.34s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sound-notice-icon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--pick);
+  opacity: 0;
+}
+.sound-notice[data-shown] .sound-notice-icon::before {
+  animation: sound-notice-pulse 1.8s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+}
+@keyframes sound-notice-pulse {
+  0% {
+    scale: 1;
+    opacity: 0.45;
+  }
+  70%,
+  100% {
+    scale: 1.7;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound-notice,
+  .sound-notice[data-shown] {
+    scale: 1;
+    translate: 0 0;
+  }
+  .sound-notice[data-shown] .sound-notice-icon::before {
+    animation: none;
+  }
+}
+
 /* Each keyframe's easing covers the stretch that follows it: quick off the
    ground and slowing to the top, then gathering speed on the way down */
 @keyframes nudge-jump {

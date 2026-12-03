@@ -163,9 +163,90 @@ let audioContext: AudioContext | null = null;
 
 function getAudioContext(): AudioContext {
   if (!audioContext) {
+    playThroughSilentSwitch();
     audioContext = new AudioContext();
+    keepAwake(audioContext);
   }
   return audioContext;
+}
+
+/**
+ * An iPhone treats a web page's sound as it does a game's: the silent switch
+ * mutes it. Say this is an instrument, to be heard like music, and the switch
+ * is passed over and only the volume buttons count. The other side of it:
+ * music playing from another app stops while this page has the speaker.
+ * Safari 16.4 and later; anything else has no such setting and is left as is.
+ */
+function playThroughSilentSwitch(): void {
+  const { audioSession } = navigator as Navigator & {
+    audioSession?: { type: string };
+  };
+  if (!audioSession) return;
+  try {
+    audioSession.type = 'playback';
+  } catch {
+    // A browser that knows the setting but not this value: stay as we were
+  }
+}
+
+// A browser starts the sound switched off, and only a tap or a key press may
+// switch it on. On an iPhone a drag does not count, not even as the finger
+// lifts, and the sound is switched off again whenever the page is left or
+// another app takes the speaker. So the pick, which is only ever dragged,
+// cannot start the sound itself: every tap and key press anywhere on the
+// page is taken as the chance to.
+function keepAwake(ctx: AudioContext): void {
+  const wake = () => {
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  };
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+    document.addEventListener(type, wake, { capture: true, passive: true });
+  }
+  ctx.addEventListener('statechange', () => {
+    if (ctx.state === 'running') tell('awake');
+  });
+}
+
+/** How long the browser gets to switch the sound on before a note is let go */
+const WAKE_MS = 250;
+
+/**
+ * Switch the sound on if it is off, and say whether it is on. A note asked
+ * for while it is off is dropped, not kept: the browser would hold every
+ * one of them and play them all at once at the next tap.
+ */
+async function awake(ctx: AudioContext): Promise<boolean> {
+  if (ctx.state === 'running') return true;
+  const isOn = () => ctx.state === 'running';
+  const asked = ctx.resume().then(isOn, () => false);
+  const waited = new Promise<boolean>((resolve) => {
+    setTimeout(() => resolve(isOn()), WAKE_MS);
+  });
+  const on = await Promise.race([asked, waited]);
+  if (!on) tell('blocked');
+  return on;
+}
+
+/** Switch the sound on. Only works from a tap or a key press. */
+export function wakeSound(): void {
+  const ctx = getAudioContext();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
+/** `blocked`: a note could not sound. `awake`: the sound came on. */
+export type SoundNews = 'blocked' | 'awake';
+const soundListeners = new Set<(news: SoundNews) => void>();
+
+function tell(news: SoundNews): void {
+  for (const listener of soundListeners) listener(news);
+}
+
+/** Hear when a note is lost to the browser's silence, and when sound returns */
+export function watchSound(listener: (news: SoundNews) => void): () => void {
+  soundListeners.add(listener);
+  return () => {
+    soundListeners.delete(listener);
+  };
 }
 
 // Preload common guitar notes for faster playback
@@ -320,39 +401,37 @@ export function playChord(
   const { strumSpeed = 50, duration = 3, tuning } = options;
   const ctx = getAudioContext();
 
-  // Resume audio context if suspended (browser autoplay policy)
-  if (ctx.state === 'suspended') {
-    ctx.resume();
-  }
+  awake(ctx).then((on) => {
+    if (!on) return;
+    const now = ctx.currentTime;
+    let struck = 0;
 
-  const now = ctx.currentTime;
-  let struck = 0;
+    // Play each string from low E (index 0) to high E (index 5)
+    strings.forEach((fret, stringIndex) => {
+      // Skip muted strings (X)
+      if (fret === 'X') return;
 
-  // Play each string from low E (index 0) to high E (index 5)
-  strings.forEach((fret, stringIndex) => {
-    // Skip muted strings (X)
-    if (fret === 'X') return;
+      const midiNote = getMidiNote(stringIndex, fret as number, tuning);
+      // No hand strums evenly: the pick digs into the first strings a little
+      // harder, and the gaps between strings wander by a few milliseconds
+      const planned =
+        now + (stringIndex * strumSpeed) / 1000 + (Math.random() - 0.5) * 0.006;
+      const velocity = 0.82 - struck * 0.035 + (Math.random() - 0.5) * 0.12;
+      struck += 1;
 
-    const midiNote = getMidiNote(stringIndex, fret as number, tuning);
-    // No hand strums evenly: the pick digs into the first strings a little
-    // harder, and the gaps between strings wander by a few milliseconds
-    const planned =
-      now + (stringIndex * strumSpeed) / 1000 + (Math.random() - 0.5) * 0.006;
-    const velocity = 0.82 - struck * 0.035 + (Math.random() - 0.5) * 0.12;
-    struck += 1;
-
-    loadNote(midiToNoteName(midiNote), ctx).then((buffer) => {
-      if (!buffer) return;
-      startVoice(
-        ctx,
-        buffer,
-        stringIndex,
-        Math.max(ctx.currentTime, planned),
-        velocity,
-        duration
-      );
+      loadNote(midiToNoteName(midiNote), ctx).then((buffer) => {
+        if (!buffer) return;
+        startVoice(
+          ctx,
+          buffer,
+          stringIndex,
+          Math.max(ctx.currentTime, planned),
+          velocity,
+          duration
+        );
+      });
+      startPartner(ctx, stringIndex, midiNote, planned, velocity, duration);
     });
-    startPartner(ctx, stringIndex, midiNote, planned, velocity, duration);
   });
 }
 
@@ -388,9 +467,7 @@ export async function pluckString(
   if (fret === 'X') return;
 
   const ctx = getAudioContext();
-  if (ctx.state === 'suspended') {
-    ctx.resume();
-  }
+  if (!(await awake(ctx))) return;
 
   const requestedAt = ctx.currentTime;
   const midiNote = getMidiNote(stringIndex, fret as number);
